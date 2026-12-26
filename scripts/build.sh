@@ -12,5 +12,7 @@ touch build/Build/Products/Debug/Barkeeper.app
 echo "BUILD SUCCEEDED"
 if [ "$1" = "--run" ]; then
   pkill -x Barkeeper || true
+  # `open` fails while the old copy is still quitting.
+  for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -x Barkeeper >/dev/null || break; sleep 0.3; done
   open build/Build/Products/Debug/Barkeeper.app
 fi
