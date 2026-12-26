@@ -36,3 +36,14 @@ final class LayoutTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(SavedLayout.self, from: JSONEncoder().encode(saved)), saved)
     }
 }
+
+final class VisibilityTests: XCTestCase {
+    func testMovesOnlyWhatChangesAndLeavesBarkeeperItemsAlone() {
+        func id(_ n: String) -> ItemIdentity { ItemIdentity(namespace: "app", name: n) }
+        let layout = SavedLayout(sections: [.shown: ["a", "spacer", "b"].map(id), .hidden: ["c", "d"].map(id), .alwaysHidden: ["e"].map(id)])
+        let result = layout.settingVisible(Set(["b", "d"].map(id)), among: Set(["a", "b", "c", "d", "e"].map(id)))
+        XCTAssertEqual(result[.shown], ["d", "spacer", "b"].map(id))
+        XCTAssertEqual(result[.hidden], ["c", "a"].map(id))
+        XCTAssertEqual(result[.alwaysHidden], ["e"].map(id))
+    }
+}

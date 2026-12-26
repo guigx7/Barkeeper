@@ -17,13 +17,7 @@ struct PermissionsView: View {
                 }
             }
 
-            VStack(spacing: 0) {
-                ForEach(Permission.allCases) { permission in
-                    PermissionRow(permission: permission, granted: model.granted[permission] == true)
-                    if permission != Permission.allCases.last { Divider() }
-                }
-            }
-            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+            PermissionList(model: model)
 
             Text("After granting Screen Recording, macOS may ask you to quit and reopen Barkeeper.")
                 .font(.footnote)
@@ -31,7 +25,7 @@ struct PermissionsView: View {
 
             HStack {
                 Spacer()
-                Button(model.allGranted ? "Done" : "Continue") { onContinue() }
+                Button(model.allGranted ? L("Done") : L("Continue")) { onContinue() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(!model.requiredGranted)
             }
@@ -40,6 +34,20 @@ struct PermissionsView: View {
         .frame(width: 460)
         .onAppear { model.startPolling() }
         .onDisappear { model.stopPolling() }
+    }
+}
+
+struct PermissionList: View {
+    @ObservedObject var model: PermissionsModel
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Permission.allCases) { permission in
+                PermissionRow(permission: permission, granted: model.granted[permission] == true)
+                if permission != Permission.allCases.last { Divider() }
+            }
+        }
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
@@ -53,8 +61,8 @@ private struct PermissionRow: View {
                 .foregroundStyle(granted ? .green : .orange)
                 .font(.title3)
             VStack(alignment: .leading, spacing: 2) {
-                Text(permission.title + (permission.isRequired ? "" : " (optional)")).bold()
-                Text(permission.purpose).font(.callout).foregroundStyle(.secondary)
+                Text(permission.isRequired ? L(permission.title) : L("%@ (optional)", L(permission.title))).bold()
+                Text(L(permission.purpose)).font(.callout).foregroundStyle(.secondary)
             }
             Spacer()
             if granted {

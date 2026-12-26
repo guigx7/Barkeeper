@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -7,6 +8,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var permissionsWindow = PermissionsWindowController(model: permissions)
     private lazy var debugItemsWindow = DebugItemsWindowController()
     private var settingsWindow: SettingsWindowController?
+    private var welcomeWindow: WelcomeWindowController?
+    private var permissionSubscription: AnyCancellable?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Log.app.info("Barkeeper \(Bundle.main.versionString, privacy: .public) launched")
@@ -16,13 +19,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !ControlItems.iconChoices.contains(Preferences.shared.iconSymbol) {
             Preferences.shared.iconSymbol = "custom.bee"
         }
+        let isFirstRun = WelcomeWindowController.isFirstRun
         let services = AppServices()
         AppServices.shared = services
         self.services = services
         services.controlItems.onClick = { [weak services] flags in services?.handleIconClick(flags) }
         services.controlItems.menuProvider = { [weak self] in self?.makeMenu() ?? NSMenu() }
         services.requestPermissions = { [weak self] in self?.showPermissions() }
-        if !permissions.allGranted {
+        // Skips the state at launch, which the services already started with.
+        permissionSubscription = permissions.$granted.map { $0[.accessibility] == true }.removeDuplicates().dropFirst()
+            .filter { $0 }.sink { [weak services] _ in services?.accessibilityGranted() }
+        if isFirstRun || ProcessInfo.processInfo.arguments.contains("--welcome") {
+            showWelcome()
+        } else if !permissions.allGranted {
             showPermissions()
         }
         if ProcessInfo.processInfo.arguments.contains("--settings") {
@@ -158,6 +167,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func showDebugItems() {
         debugItemsWindow.show()
+    }
+
+    func showWelcome() {
+        guard let services else { return }
+        welcomeWindow = WelcomeWindowController(permissions: permissions, services: services)
+        welcomeWindow?.show()
     }
 
     @objc func showPermissions() {

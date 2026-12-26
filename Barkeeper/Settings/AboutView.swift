@@ -9,7 +9,7 @@ struct AboutView: View {
                     .interpolation(.high)
                     .frame(width: 96, height: 96)
                 Text("Barkeeper").font(.system(size: 17, weight: .bold))
-                Text("Version \(Bundle.main.versionString)")
+                Text(L("Version %@", Bundle.main.versionString))
                     .font(.system(size: 11)).foregroundStyle(.secondary)
                 Text("Keeps your menu bar tidy.\nHide, group and rearrange menu bar items, and reach hidden ones in a click.")
                     .font(.system(size: 12))
@@ -34,6 +34,9 @@ struct AboutView: View {
             .overlay(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).strokeBorder(Color.cardBorder))
 
             SettingsCard(title: "Help") {
+                SettingsRow(label: "Welcome tour", detail: "The introduction shown on first launch.", symbol: "hand.wave") {
+                    Button("Show") { (NSApp.delegate as? AppDelegate)?.showWelcome() }
+                }
                 SettingsRow(label: "Support", detail: "Questions and known issues.", symbol: "lifepreserver") {
                     Button("Open") { open("https://github.com/guigx7/Barkeeper/issues") }
                 }

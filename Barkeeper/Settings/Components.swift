@@ -11,9 +11,9 @@ struct PageHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.system(size: 20, weight: .bold)).tracking(-0.3)
+            Text(L(title)).font(.system(size: 20, weight: .bold)).tracking(-0.3)
             if let subtitle {
-                Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary)
+                Text(L(subtitle)).font(.system(size: 12)).foregroundStyle(.secondary)
             }
         }
         .padding(.bottom, 2)
@@ -29,7 +29,7 @@ struct SettingsCard<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let title {
-                Text(title)
+                Text(L(title))
                     .font(.system(size: 13, weight: .semibold))
                     .padding(.horizontal, Metrics.inset)
                     .padding(.top, 14)
@@ -37,7 +37,7 @@ struct SettingsCard<Content: View>: View {
             }
             content
             if let footnote {
-                Text(footnote)
+                Text(L(footnote))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -86,9 +86,9 @@ struct SettingsRow<Accessory: View>: View {
                     Color.clear.frame(width: 26, height: 1)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(label).font(.system(size: 13))
+                    Text(L(label)).font(.system(size: 13))
                     if let detail {
-                        Text(detail).font(.system(size: 11)).foregroundStyle(.secondary)
+                        Text(L(detail)).font(.system(size: 11)).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }

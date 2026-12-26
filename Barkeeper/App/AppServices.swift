@@ -183,6 +183,13 @@ final class AppServices {
         return [.desktopLeft, .desktopRight, .missionControl, .appExpose, .showDesktop].contains(a)
     }
 
+    /// Accessibility was granted while running: start what could not start at launch.
+    func accessibilityGranted() {
+        triggers.start()
+        invalidateSnapshot()
+        watcher?.scheduleNewItemCheck()
+    }
+
     // MARK: - Shortcuts and search
 
     /// Asks for permissions; set by the app delegate.

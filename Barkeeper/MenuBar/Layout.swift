@@ -33,6 +33,18 @@ struct SavedLayout: Codable, Equatable, Sendable {
         return result
     }
 
+    /// This layout with other apps' items in Shown or out of it. Items that already are where they
+    /// should be stay in place.
+    func settingVisible(_ visible: Set<ItemIdentity>, among items: Set<ItemIdentity>) -> SavedLayout {
+        var result = self
+        let hide = self[.shown].filter { items.contains($0) && !visible.contains($0) }
+        let show = (self[.alwaysHidden] + self[.hidden]).filter { items.contains($0) && visible.contains($0) }
+        result[.shown] = show + self[.shown].filter { !hide.contains($0) }
+        result[.hidden] = self[.hidden].filter { !show.contains($0) } + hide
+        result[.alwaysHidden] = self[.alwaysHidden].filter { !show.contains($0) }
+        return result
+    }
+
     /// Whether a real arrangement agrees with this one, for every item present in both.
     func matches(_ current: SavedLayout) -> Bool {
         for section in MenuBarSection.allCases {
@@ -283,6 +295,16 @@ final class LayoutModel: ObservableObject {
         if !failures.isEmpty {
             status = .failed(L("%lld item(s) could not be moved", failures.count))
         }
+    }
+
+    /// Welcome tour: shows exactly these items and hides the other apps' ones.
+    func setVisible(_ visible: Set<ItemIdentity>) async {
+        let items = Set(MenuBarSection.allCases.flatMap { entries(in: $0) }.filter { $0.isDraggable && !$0.item.isBarkeeper }.map(\.id))
+        let current = currentLayout()
+        let wanted = current.settingVisible(visible, among: items)
+        guard wanted != current else { return }
+        saved = saved.map { wanted.keepingAbsent(from: $0) } ?? wanted
+        await organize()
     }
 
     /// Organizes only when the bar differs from the layout. An arrangement that could not be reached
