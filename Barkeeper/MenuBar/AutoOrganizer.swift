@@ -13,6 +13,8 @@ final class AutoOrganizer {
     /// The user asked for this one (profile switch): don't wait for them to be idle.
     private var isUrgent = false
     private var observer: NSObjectProtocol?
+    /// When each menu-like window was first seen. One that stays is another app's overlay, not a menu.
+    private var menusSeen: [CGWindowID: ContinuousClock.Instant] = [:]
 
     init(services: AppServices) {
         self.services = services
@@ -59,10 +61,17 @@ final class AutoOrganizer {
         }
     }
 
+    private func isMenuOpen() -> Bool {
+        let open = WindowServer.openMenuWindows()
+        menusSeen = menusSeen.filter { open.contains($0.key) }
+        for id in open where menusSeen[id] == nil { menusSeen[id] = .now }
+        return menusSeen.values.contains { ContinuousClock.now - $0 < .seconds(20) }
+    }
+
     private var canMoveNow: Bool {
         guard Permission.accessibility.isGranted, !services.mover.isMoving, !services.activator.isBusy,
               !services.barPanel.isVisible, !services.searchPanel.isVisible, services.layout.dragging == nil,
-              services.layout.editingGroup == nil, NSEvent.pressedMouseButtons == 0, !WindowServer.isMenuOpen() else { return false }
+              services.layout.editingGroup == nil, NSEvent.pressedMouseButtons == 0, !isMenuOpen() else { return false }
         guard !isUrgent else { return true }
         let anyInput = CGEventType(rawValue: ~0)!
         return services.hider.state == .hidden
