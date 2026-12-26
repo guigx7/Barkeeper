@@ -2,6 +2,7 @@ import SwiftUI
 
 struct GeneralView: View {
     @ObservedObject var prefs: Preferences
+    @ObservedObject var updater: Updater
     @StateObject private var loginItem = LoginItem()
 
     var body: some View {
@@ -40,6 +41,14 @@ struct GeneralView: View {
                     }
                     .labelsHidden()
                     .fixedSize()
+                }
+            }
+
+            SettingsCard(title: "Updates", footnote: "Checking connects to GitHub. Barkeeper uses the network for nothing else.") {
+                SettingsRow(label: "Check for updates automatically", symbol: "arrow.triangle.2.circlepath", showsDivider: false) {
+                    Button("Check Now") { updater.check() }
+                    Toggle("", isOn: Binding(get: { updater.checksAutomatically }, set: { updater.checksAutomatically = $0 }))
+                        .labelsHidden().toggleStyle(.switch)
                 }
             }
 

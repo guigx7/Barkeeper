@@ -26,5 +26,11 @@
 	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Guilherme Abdelnor "guigx7"</string>
+	<key>SUFeedURL</key>
+	<string>https://github.com/guigx7/Barkeeper/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>AnMcRY9fHwKFAGIRieUGOomRn0tJbqrfyP1jDWhwQfE=</string>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
 </dict>
 </plist>

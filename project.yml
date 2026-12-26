@@ -4,6 +4,10 @@ options:
   deploymentTarget:
     macOS: "14.0"
   createIntermediateGroups: true
+packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.11.1
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -20,6 +24,8 @@ targets:
     platform: macOS
     sources:
       - path: Barkeeper
+    dependencies:
+      - package: Sparkle
     info:
       path: Barkeeper/Resources/Info.plist
       properties:
@@ -28,12 +34,17 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        # Updates. Checks stay off until the user agrees (Sparkle asks on the second launch).
+        SUFeedURL: https://github.com/guigx7/Barkeeper/releases/latest/download/appcast.xml
+        SUPublicEDKey: "AnMcRY9fHwKFAGIRieUGOomRn0tJbqrfyP1jDWhwQfE="
+        SUVerifyUpdateBeforeExtraction: true
         NSHumanReadableCopyright: "© 2026 Guilherme Abdelnor \"guigx7\""
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: br.tec.guigx.Barkeeper
         ENABLE_APP_SANDBOX: NO
         GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: Barkeeper/Resources/Barkeeper.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   # Logic tests: compiles the app's sources directly, without launching the app (which would touch
   # the real menu bar).
@@ -44,6 +55,8 @@ targets:
       - path: Barkeeper
         excludes: ["App/main.swift", "Resources/**"]
       - path: Tests
+    dependencies:
+      - package: Sparkle
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

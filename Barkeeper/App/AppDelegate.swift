@@ -72,6 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
         menu.addItem(.separator())
+        menu.addItem(withTitle: L("Check for Updates…"), action: #selector(checkForUpdates), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Permissions…", action: #selector(showPermissions), keyEquivalent: "").target = self
         // Diagnostics only when the menu is opened with ⌥ held.
         if NSEvent.modifierFlags.contains(.option) {
@@ -86,6 +87,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func selectProfile(_ sender: NSMenuItem) {
         if let id = sender.representedObject as? UUID { services?.profiles.select(id) }
     }
+
+    @objc private func checkForUpdates() { services?.updater.check() }
 
     @objc func searchItems() { services?.toggleSearch() }
 

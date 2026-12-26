@@ -55,7 +55,7 @@ final class SnapshotTests: XCTestCase {
 
     func testSettingsPages() throws {
         let prefs = Preferences.shared
-        try render("general", width: 640, dark: true, GeneralView(prefs: prefs).padding(20))
+        try render("general", width: 640, dark: true, GeneralView(prefs: prefs, updater: Updater()).padding(20))
         try render("appearance", width: 640, dark: false, AppearanceView(prefs: prefs).padding(20))
         try render("bar", width: 640, dark: true, BarView(prefs: prefs).padding(20))
         try render("gestures", width: 640, dark: true, GesturesView(prefs: prefs).padding(20))

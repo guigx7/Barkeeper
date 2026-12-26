@@ -31,7 +31,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     /// Words the sidebar search matches besides the title.
     var keywords: [String] {
         switch self {
-        case .general: ["login", "start", "rehide", "hide", "option", "shift", "backup", "export", "import"]
+        case .general: ["login", "start", "rehide", "hide", "option", "shift", "backup", "export", "import", "update"]
         case .appearance: ["icon", "bee", "symbol"]
         case .bar: ["notch", "below", "hidden"]
         case .gestures: ["hover", "click", "scroll", "swipe", "desktop", "space", "mission control", "expose", "exposé",
@@ -91,7 +91,7 @@ struct SettingsView: View {
             ScrollView {
                 Group {
                     switch navigation.page {
-                    case .general: GeneralView(prefs: prefs)
+                    case .general: GeneralView(prefs: prefs, updater: AppServices.shared.updater)
                     case .appearance: AppearanceView(prefs: prefs)
                     case .bar: BarView(prefs: prefs)
                     case .gestures: GesturesView(prefs: prefs)

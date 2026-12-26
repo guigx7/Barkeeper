@@ -20,6 +20,7 @@ final class AppServices {
     let prefs = Preferences.shared
     let triggers = BarTriggers()
     let hotKeys = HotKeyCenter()
+    let updater = Updater()
     let searchPanel = SearchPanel()
     private var subscriptions: Set<AnyCancellable> = []
     private var watcher: BarWatcher?
