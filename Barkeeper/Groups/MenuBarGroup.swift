@@ -24,7 +24,7 @@ final class GroupStore: ObservableObject {
     private var statusItems: [UUID: NSStatusItem] = [:]
     private var hoverTrackers: [UUID: HoverTracker] = [:]
     private var clickTargets: [UUID: ClickTarget] = [:]
-    private static let key = "menuBarGroups"
+    nonisolated static let key = "menuBarGroups"
 
     /// Called when a group's icon is clicked (toggles its panel) or hovered, if enabled (only opens).
     var onActivate: ((MenuBarGroup, CGWindowID?, _ hover: Bool) -> Void)?

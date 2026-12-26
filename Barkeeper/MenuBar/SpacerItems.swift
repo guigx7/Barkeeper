@@ -5,7 +5,7 @@ import AppKit
 final class SpacerItems {
     nonisolated static let namePrefix = "BarkeeperSpacer-"
     nonisolated static let width: CGFloat = 20
-    private static let key = "spacerIDs"
+    nonisolated static let key = "spacerIDs"
 
     private var items: [String: NSStatusItem] = [:]
 

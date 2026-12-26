@@ -42,6 +42,15 @@ struct GeneralView: View {
                     .fixedSize()
                 }
             }
+
+            SettingsCard(title: "Backup") {
+                SettingsRow(label: "Settings, profiles and groups",
+                            detail: "Save them to a file, or bring them from another Mac.",
+                            symbol: "externaldrive", showsDivider: false) {
+                    Button("Export…") { Backup.export() }
+                    Button("Import…") { Backup.importFile() }
+                }
+            }
         }
         .onAppear { loginItem.refresh() }
     }

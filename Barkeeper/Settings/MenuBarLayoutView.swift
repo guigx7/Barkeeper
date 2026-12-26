@@ -16,10 +16,10 @@ struct MenuBarLayoutView: View {
             } else {
                 ProfileCard(profiles: profiles)
                 StatusCard(model: model, prefs: prefs)
-                SettingsCard(title: "Sections") {
+                SettingsCard(title: "Sections", footnote: "Right-click a hidden item to have it appear for a moment whenever its icon changes. Needs Screen Recording.") {
                     VStack(spacing: 14) {
                         ForEach(MenuBarSection.allCases, id: \.self) { section in
-                            SectionStrip(model: model, section: section)
+                            SectionStrip(model: model, prefs: prefs, section: section)
                         }
                     }
                     .padding(.horizontal, Metrics.inset)
@@ -134,6 +134,7 @@ private struct PermissionNotice: View {
 
 private struct SectionStrip: View {
     @ObservedObject var model: LayoutModel
+    @ObservedObject var prefs: Preferences
     let section: MenuBarSection
 
     private let padding: CGFloat = 10
@@ -155,7 +156,8 @@ private struct SectionStrip: View {
                     Spacer(minLength: 0)
                     ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                         if isDropIndicator(at: index) { DropIndicator() }
-                        ItemCell(entry: entry, isDragging: model.dragging == entry.id)
+                        ItemCell(entry: entry, isDragging: model.dragging == entry.id,
+                                 isWatched: section != .shown && prefs.watchedItems.contains(entry.id))
                             .onDrag {
                                 model.dragging = entry.id
                                 return NSItemProvider(object: entry.id.description as NSString)
@@ -165,6 +167,13 @@ private struct SectionStrip: View {
                                 if let id = entry.groupID { model.editGroup(id) }
                             }
                             .contextMenu {
+                                if section != .shown, !entry.item.isBarkeeper {
+                                    Toggle("Show When It Changes", isOn: Binding(
+                                        get: { prefs.watchedItems.contains(entry.id) },
+                                        set: { on in
+                                            if on { prefs.watchedItems.insert(entry.id) } else { prefs.watchedItems.remove(entry.id) }
+                                        }))
+                                }
                                 if let id = entry.groupID {
                                     Button("Edit Group…") { model.editGroup(id) }
                                 }
@@ -206,6 +215,7 @@ private struct SectionStrip: View {
 private struct ItemCell: View {
     let entry: LayoutEntry
     let isDragging: Bool
+    let isWatched: Bool
 
     var body: some View {
         Group {
@@ -220,6 +230,12 @@ private struct ItemCell: View {
             } else {
                 Text(entry.item.displayName.prefix(2)).font(.system(size: 11, weight: .medium))
                     .frame(width: entry.width)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if isWatched {
+                Circle().fill(Color.accentColor).frame(width: 5, height: 5).padding(3)
+                    .accessibilityLabel(L("Shows when it changes"))
             }
         }
         .opacity(isDragging ? 0.3 : (entry.isDraggable ? 1 : 0.55))

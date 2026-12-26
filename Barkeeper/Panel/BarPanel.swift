@@ -19,6 +19,8 @@ final class BarPanel {
     private var outsideMonitor: Any?
     private var keyMonitor: Any?
     private(set) var anchorWindowID: CGWindowID?
+    /// Goes up every time the panel is shown, to tell one presentation from the next.
+    private(set) var presentation = 0
     var onSelect: ((MenuBarItem, MouseButton) -> Void)?
     var onClose: (() -> Void)?
 
@@ -41,6 +43,7 @@ final class BarPanel {
               appearance: NSAppearance?, keyboard: Bool) {
         close(animated: false)
         self.anchorWindowID = anchorWindowID
+        presentation += 1
         let rowHeight = max(display.menuBarHeight, 24)
         let screen = NSScreen.screens.first { $0.displayID == display.id }
         let widths = entries.map(\.width)

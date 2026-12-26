@@ -15,6 +15,7 @@ final class AppServices {
     let profiles = ProfileStore()
     private(set) lazy var layout = LayoutModel(services: self)
     private(set) var organizer: AutoOrganizer?
+    private var itemWatcher: ItemWatcher?
     let activator: ItemActivator
     let prefs = Preferences.shared
     let triggers = BarTriggers()
@@ -59,6 +60,7 @@ final class AppServices {
         }.store(in: &subscriptions)
         watcher = BarWatcher(services: self)
         organizer = AutoOrganizer(services: self)
+        itemWatcher = ItemWatcher(services: self)
         profiles.onSwitch = { [weak self] in self?.organizer?.request(urgent: true) }
         // Status item windows get their frames on the next layout pass.
         Task { [hider, weak self] in
@@ -67,7 +69,9 @@ final class AppServices {
             try? await Task.sleep(for: .seconds(1))
             await self?.watcher?.placeNewItems()
             self?.profiles.displaysChanged()
-            if self?.prefs.autoOrganize == true { self?.organizer?.request() }
+            let imported = UserDefaults.standard.bool(forKey: Backup.organizeAfterLaunchKey)
+            UserDefaults.standard.removeObject(forKey: Backup.organizeAfterLaunchKey)
+            if imported || self?.prefs.autoOrganize == true { self?.organizer?.request(urgent: imported) }
         }
     }
 
@@ -359,6 +363,17 @@ final class AppServices {
         }
         barPanel.show(entries, anchor: anchor, anchorWindowID: anchorWindowID, display: snapshot.display,
                       appearance: menuBarAppearance, keyboard: keyboard)
+    }
+
+    /// Shows items under the Barkeeper icon and hides them after a while, unless the pointer is on them.
+    func showBriefly(_ items: [MenuBarItem], in snapshot: MenuBarSnapshot, for duration: Duration) async {
+        guard let main = snapshot.controlItem(.main) else { return }
+        await presentBar(items, snapshot: snapshot, anchor: main.frame, anchorWindowID: main.windowID, keyboard: false)
+        let shown = barPanel.presentation
+        Task {
+            repeat { try? await Task.sleep(for: duration) } while barPanel.contains(cgPoint: EventSynth.cursorLocation)
+            if barPanel.presentation == shown, barPanel.isVisible { barPanel.close(animated: true) }
+        }
     }
 
     func move(_ item: MenuBarItem, to section: MenuBarSection) async {

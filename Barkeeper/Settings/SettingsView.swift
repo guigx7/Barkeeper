@@ -31,7 +31,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     /// Words the sidebar search matches besides the title.
     var keywords: [String] {
         switch self {
-        case .general: ["login", "start", "rehide", "hide", "option", "shift"]
+        case .general: ["login", "start", "rehide", "hide", "option", "shift", "backup", "export", "import"]
         case .appearance: ["icon", "bee", "symbol"]
         case .bar: ["notch", "below", "hidden"]
         case .gestures: ["hover", "click", "scroll", "swipe", "desktop", "space", "mission control", "expose", "exposé",

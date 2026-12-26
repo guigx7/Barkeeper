@@ -97,6 +97,10 @@ final class Preferences: ObservableObject {
     @Published var revealOnHover: Bool { didSet { defaults.set(revealOnHover, forKey: Keys.revealOnHover) } }
     @Published var hoverDelay: Double { didSet { defaults.set(hoverDelay, forKey: Keys.hoverDelay) } }
     @Published var autoOrganize: Bool { didSet { defaults.set(autoOrganize, forKey: Keys.autoOrganize) } }
+    /// Hidden items shown for a moment when their icon changes.
+    @Published var watchedItems: Set<ItemIdentity> {
+        didSet { if let data = try? JSONEncoder().encode(watchedItems) { defaults.set(data, forKey: Keys.watchedItems) } }
+    }
     @Published var iconSymbol: String { didSet { defaults.set(iconSymbol, forKey: Keys.iconSymbol) } }
 
     private enum Keys {
@@ -114,6 +118,14 @@ final class Preferences: ObservableObject {
         static let iconSymbol = "iconSymbol"
         static let shortcuts = "shortcuts"
         static let autoOrganize = "autoOrganize"
+        static let watchedItems = "watchedItems"
+    }
+
+    /// Every current key, for backups.
+    nonisolated static var allKeys: [String] {
+        [Keys.shiftClickShowsAll, Keys.optionClickItems, Keys.autoRehide, Keys.useBarkeeperBar, Keys.barOnlyOnNotch,
+         Keys.showItemsToRight, Keys.revealOnHover, Keys.hoverDelay, Keys.iconSymbol, Keys.shortcuts, Keys.autoOrganize,
+         Keys.watchedItems] + ScrollDirection.allCases.map(\.key) + ClickButton.allCases.map(\.key)
     }
 
     private init() {
@@ -143,6 +155,7 @@ final class Preferences: ObservableObject {
             (b, store.string(forKey: b.key).flatMap(BarAction.init(rawValue:)) ?? b.defaultAction)
         })
         autoOrganize = defaults.bool(forKey: Keys.autoOrganize)
+        watchedItems = defaults.data(forKey: Keys.watchedItems).flatMap { try? JSONDecoder().decode(Set<ItemIdentity>.self, from: $0) } ?? []
         shortcuts = defaults.data(forKey: Keys.shortcuts).flatMap { try? JSONDecoder().decode([String: KeyCombo].self, from: $0) }
             ?? [ShortcutAction.search.id: KeyCombo(keyCode: 11, modifiers: 0x1900)] // ⌃⌥⌘B
         revealOnHover = defaults.bool(forKey: Keys.revealOnHover)
