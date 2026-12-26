@@ -59,6 +59,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         let search = menu.addItem(withTitle: L("Search Menu Bar Items…"), action: #selector(searchItems), keyEquivalent: "")
         search.target = self
+        if let profiles = services?.profiles.book, profiles.profiles.count > 1 {
+            let submenu = NSMenu()
+            for profile in profiles.profiles {
+                let item = submenu.addItem(withTitle: profile.name, action: #selector(selectProfile(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = profile.id
+                item.state = profile.id == profiles.activeID ? .on : .off
+            }
+            menu.addItem(withTitle: L("Layout Profile"), action: nil, keyEquivalent: "").submenu = submenu
+        }
         menu.addItem(.separator())
         menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
         menu.addItem(.separator())
@@ -71,6 +81,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Barkeeper", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         return menu
+    }
+
+    @objc private func selectProfile(_ sender: NSMenuItem) {
+        if let id = sender.representedObject as? UUID { services?.profiles.select(id) }
     }
 
     @objc func searchItems() { services?.toggleSearch() }

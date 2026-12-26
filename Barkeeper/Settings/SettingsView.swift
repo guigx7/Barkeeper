@@ -37,7 +37,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .gestures: ["hover", "click", "scroll", "swipe", "desktop", "space", "mission control", "expose", "exposé",
                          "show desktop", "right click", "middle click", "actions", "delay"]
         case .shortcuts: ["keyboard", "hotkey", "keys", "search", "group"]
-        case .layout: ["items", "hidden", "always hidden", "shown", "drag", "spacer", "group", "organize"]
+        case .layout: ["items", "hidden", "always hidden", "shown", "drag", "spacer", "group", "organize", "profile", "focus", "display", "automatic"]
         case .about: ["version", "website", "support", "feedback", "logs", "debug", "quit"]
         }
     }
@@ -96,7 +96,7 @@ struct SettingsView: View {
                     case .bar: BarView(prefs: prefs)
                     case .gestures: GesturesView(prefs: prefs)
                     case .shortcuts: ShortcutsView(prefs: prefs, hotKeys: AppServices.shared.hotKeys, groups: AppServices.shared.groups)
-                    case .layout: MenuBarLayoutView(model: layout)
+                    case .layout: MenuBarLayoutView(model: layout, profiles: AppServices.shared.profiles, prefs: prefs)
                     case .about: AboutView()
                     }
                 }

@@ -12,6 +12,9 @@ final class AppServices {
     let spacers = SpacerItems()
     let barPanel = BarPanel()
     let groups = GroupStore()
+    let profiles = ProfileStore()
+    private(set) lazy var layout = LayoutModel(services: self)
+    private(set) var organizer: AutoOrganizer?
     let activator: ItemActivator
     let prefs = Preferences.shared
     let triggers = BarTriggers()
@@ -55,12 +58,16 @@ final class AppServices {
             self?.hotKeys.set(Dictionary(uniqueKeysWithValues: actions.compactMap { a in shortcuts[a.id].map { (a, $0) } }))
         }.store(in: &subscriptions)
         watcher = BarWatcher(services: self)
+        organizer = AutoOrganizer(services: self)
+        profiles.onSwitch = { [weak self] in self?.organizer?.request(urgent: true) }
         // Status item windows get their frames on the next layout pass.
         Task { [hider, weak self] in
             try? await Task.sleep(for: .milliseconds(400))
             hider.apply(.hidden)
             try? await Task.sleep(for: .seconds(1))
             await self?.watcher?.placeNewItems()
+            self?.profiles.displaysChanged()
+            if self?.prefs.autoOrganize == true { self?.organizer?.request() }
         }
     }
 

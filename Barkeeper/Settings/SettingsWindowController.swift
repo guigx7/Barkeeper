@@ -8,7 +8,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private var changeObserver: NSObjectProtocol?
 
     init(services: AppServices) {
-        layout = LayoutModel(services: services)
+        layout = services.layout
         // Tall by default: most pages are long lists of cards.
         let available = NSScreen.main?.visibleFrame.height ?? 900
         let height = min(900, max(560, available - 80))

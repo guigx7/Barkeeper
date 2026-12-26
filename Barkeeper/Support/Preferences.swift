@@ -96,6 +96,7 @@ final class Preferences: ObservableObject {
     @Published var showItemsToRight: Bool { didSet { defaults.set(showItemsToRight, forKey: Keys.showItemsToRight) } }
     @Published var revealOnHover: Bool { didSet { defaults.set(revealOnHover, forKey: Keys.revealOnHover) } }
     @Published var hoverDelay: Double { didSet { defaults.set(hoverDelay, forKey: Keys.hoverDelay) } }
+    @Published var autoOrganize: Bool { didSet { defaults.set(autoOrganize, forKey: Keys.autoOrganize) } }
     @Published var iconSymbol: String { didSet { defaults.set(iconSymbol, forKey: Keys.iconSymbol) } }
 
     private enum Keys {
@@ -112,6 +113,7 @@ final class Preferences: ObservableObject {
         static let hoverDelay = "hoverDelay"
         static let iconSymbol = "iconSymbol"
         static let shortcuts = "shortcuts"
+        static let autoOrganize = "autoOrganize"
     }
 
     private init() {
@@ -140,6 +142,7 @@ final class Preferences: ObservableObject {
         clickActions = Dictionary(uniqueKeysWithValues: ClickButton.allCases.map { b in
             (b, store.string(forKey: b.key).flatMap(BarAction.init(rawValue:)) ?? b.defaultAction)
         })
+        autoOrganize = defaults.bool(forKey: Keys.autoOrganize)
         shortcuts = defaults.data(forKey: Keys.shortcuts).flatMap { try? JSONDecoder().decode([String: KeyCombo].self, from: $0) }
             ?? [ShortcutAction.search.id: KeyCombo(keyCode: 11, modifiers: 0x1900)] // ⌃⌥⌘B
         revealOnHover = defaults.bool(forKey: Keys.revealOnHover)

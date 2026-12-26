@@ -3,6 +3,8 @@ import UniformTypeIdentifiers
 
 struct MenuBarLayoutView: View {
     @ObservedObject var model: LayoutModel
+    @ObservedObject var profiles: ProfileStore
+    @ObservedObject var prefs: Preferences
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -12,7 +14,8 @@ struct MenuBarLayoutView: View {
             if model.status == .noPermission {
                 PermissionNotice()
             } else {
-                StatusCard(model: model)
+                ProfileCard(profiles: profiles)
+                StatusCard(model: model, prefs: prefs)
                 SettingsCard(title: "Sections") {
                     VStack(spacing: 14) {
                         ForEach(MenuBarSection.allCases, id: \.self) { section in
@@ -54,9 +57,10 @@ private extension MenuBarSection {
 
 private struct StatusCard: View {
     @ObservedObject var model: LayoutModel
+    @ObservedObject var prefs: Preferences
 
     var body: some View {
-        SettingsCard(title: "On-Demand Layout") {
+        SettingsCard(title: "Organize") {
             HStack(spacing: 10) {
                 icon.font(.system(size: 18))
                 VStack(alignment: .leading, spacing: 1) {
@@ -70,6 +74,11 @@ private struct StatusCard: View {
                 }
             }
             .padding(12)
+            SettingsRow(label: "Keep organized automatically",
+                        detail: "When apps or displays change, once you stop typing and moving the pointer. Items you ⌘-drag in the menu bar go back to this layout.",
+                        symbol: "wand.and.stars", showsDivider: false) {
+                Toggle("", isOn: $prefs.autoOrganize).labelsHidden().toggleStyle(.switch)
+            }
         }
     }
 

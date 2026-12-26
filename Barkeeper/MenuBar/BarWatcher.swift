@@ -51,6 +51,7 @@ final class BarWatcher {
                 try? await Task.sleep(for: .milliseconds(200))
             }
             services.hider.apply(services.hider.state)
+            services.profiles.displaysChanged()
             NotificationCenter.default.post(name: .barkeeperMenuBarChanged, object: nil)
         }
     }

@@ -44,17 +44,9 @@ struct SavedLayout: Codable, Equatable, Sendable {
         return true
     }
 
-    private static let key = "savedLayout"
-
-    static func load() -> SavedLayout? {
-        guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
-        return try? JSONDecoder().decode(SavedLayout.self, from: data)
-    }
-
-    func save() {
-        if let data = try? JSONEncoder().encode(self) {
-            UserDefaults.standard.set(data, forKey: Self.key)
-        }
+    /// The single layout saved before there were profiles.
+    static func loadLegacy() -> SavedLayout? {
+        UserDefaults.standard.data(forKey: "savedLayout").flatMap { try? JSONDecoder().decode(SavedLayout.self, from: $0) }
     }
 }
 
@@ -91,12 +83,16 @@ final class LayoutModel: ObservableObject {
     @Published private(set) var allItems: [LayoutEntry] = []
 
     private var snapshot: MenuBarSnapshot?
-    private var saved: SavedLayout?
-    private let services: AppServices
+    /// The active profile's arrangement.
+    private var saved: SavedLayout? {
+        get { services.profiles.book.active.layout }
+        set { services.profiles.setLayout(newValue) }
+    }
+    private var failedAttempt: [SavedLayout]?
+    private unowned let services: AppServices
 
     init(services: AppServices) {
         self.services = services
-        saved = SavedLayout.load()
     }
 
     func entries(in section: MenuBarSection) -> [LayoutEntry] { entries[section] ?? [] }
@@ -120,7 +116,8 @@ final class LayoutModel: ObservableObject {
         }
     }
 
-    func refresh() async {
+    /// `captureImages: false` keeps the images already shown (nobody is looking).
+    func refresh(captureImages: Bool = true) async {
         guard Permission.accessibility.isGranted else {
             status = .noPermission
             return
@@ -138,9 +135,10 @@ final class LayoutModel: ObservableObject {
             return
         }
         snapshot = snap
-        let images = Permission.screenRecording.isGranted
+        let images = captureImages && Permission.screenRecording.isGranted
             ? await ScreenCapture.images(windowIDs: snap.items.map(\.windowID)) : [:]
 
+        let previous = Dictionary((allItems + entries.values.joined()).map { ($0.id, $0.image) }, uniquingKeysWith: { a, _ in a })
         var next: [MenuBarSection: [LayoutEntry]] = [:]
         var all: [LayoutEntry] = []
         let members = services.groups.allMembers
@@ -148,7 +146,7 @@ final class LayoutModel: ObservableObject {
             if item.isBarkeeper, item.identity.name == ControlItems.Name.hidden.rawValue
                 || item.identity.name == ControlItems.Name.alwaysHidden.rawValue { continue }
             guard let section = snap.section(of: item) else { continue }
-            let image = images[item.windowID].map { NSImage(cgImage: $0, size: item.frame.size) } ?? item.appIcon
+            let image = images[item.windowID].map { NSImage(cgImage: $0, size: item.frame.size) } ?? previous[item.identity].flatMap { $0 } ?? item.appIcon
             let entry = LayoutEntry(item: item, image: image)
             if !item.isBarkeeper && item.isMovable { all.append(entry) }
             // Group members live inside their group, not in the section strips.
@@ -159,7 +157,6 @@ final class LayoutModel: ObservableObject {
         allItems = all
         if saved == nil {
             saved = currentLayout()
-            saved?.save()
         }
         status = isOrganized() ? .organized : .unorganized
     }
@@ -208,14 +205,12 @@ final class LayoutModel: ObservableObject {
 
         status = .organizing
         let failures = await services.mover.perform([Mover.Move(item: entry.item, destination: destination)], on: snapshot.display)
-        if let failure = failures.first {
-            status = .failed("Could not move \(entry.item.displayName): \(failure.1.description)")
-        } else {
-            // Only a move that happened becomes the saved layout.
-            saved = wanted
-            saved?.save()
-        }
+        // Only a move that happened becomes the saved layout.
+        if failures.isEmpty { saved = wanted }
         await refresh()
+        if let failure = failures.first {
+            status = .failed(L("Could not move %@: %@", entry.item.displayName, L(failure.1.description)))
+        }
     }
 
     // MARK: - Groups
@@ -271,28 +266,33 @@ final class LayoutModel: ObservableObject {
         guard let saved, let snapshot else { return }
         status = .organizing
         let byID = Dictionary(snapshot.items.map { ($0.identity, $0) }, uniquingKeysWith: { a, _ in a })
-        var moves: [Mover.Move] = []
-
-        // Shown: left → right, each right of the previous one, starting at the Barkeeper icon.
-        var anchor = snapshot.controlItem(.main)?.windowID
-        for id in saved[.shown] {
-            guard let item = byID[id], item.isMovable, let a = anchor else { continue }
-            moves.append(Mover.Move(item: item, destination: .rightOf(a)))
-            anchor = item.windowID
-        }
-        // Hidden / Always Hidden: right → left, each left of the next one, starting at the divider.
-        for (section, divider) in [(MenuBarSection.hidden, ControlItems.Name.hidden), (.alwaysHidden, .alwaysHidden)] {
-            var anchor = snapshot.controlItem(divider)?.windowID
-            for id in saved[section].reversed() {
-                guard let item = byID[id], item.isMovable, let a = anchor else { continue }
-                moves.append(Mover.Move(item: item, destination: .leftOf(a)))
-                anchor = item.windowID
+        // Group members live in Always Hidden whatever the layout remembers about them.
+        let movable = Set(byID.values.filter(\.isMovable).map(\.identity)).subtracting(services.groups.allMembers)
+        let moves = LayoutPlan.steps(from: currentLayout(), to: saved, movable: movable).compactMap { step -> Mover.Move? in
+            let destination: Mover.Destination? = switch step.anchor {
+            case .leftOf(let id): byID[id].map { .leftOf($0.windowID) }
+            case .rightOf(let id): byID[id].map { .rightOf($0.windowID) }
+            case .edge(let section): snapshot.destination(for: section)
             }
+            guard let item = byID[step.id], let destination else { return nil }
+            return Mover.Move(item: item, destination: destination)
         }
         let failures = await services.mover.perform(moves, on: snapshot.display)
-        if !failures.isEmpty {
-            status = .failed("\(failures.count) item(s) could not be moved")
-        }
+        services.invalidateSnapshot()
         await refresh()
+        if !failures.isEmpty {
+            status = .failed(L("%lld item(s) could not be moved", failures.count))
+        }
+    }
+
+    /// Organizes only when the bar differs from the layout. An arrangement that could not be reached
+    /// is not tried again until something changes, unless `retryFailed`.
+    func organizeIfNeeded(retryFailed: Bool) async {
+        await refresh(captureImages: false)
+        guard status == .unorganized, let saved else { return }
+        let attempt = [currentLayout(), saved]
+        guard retryFailed || attempt != failedAttempt else { return }
+        await organize()
+        failedAttempt = status == .organized ? nil : [currentLayout(), saved]
     }
 }
