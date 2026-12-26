@@ -33,6 +33,17 @@ struct SavedLayout: Codable, Equatable, Sendable {
         return result
     }
 
+    /// Whether a real arrangement agrees with this one, for every item present in both.
+    func matches(_ current: SavedLayout) -> Bool {
+        for section in MenuBarSection.allCases {
+            let present = Set(current[section])
+            let expected = self[section].filter { present.contains($0) }
+            let actual = current[section].filter { self.section(of: $0) != nil }
+            if expected != actual { return false }
+        }
+        return true
+    }
+
     private static let key = "savedLayout"
 
     static func load() -> SavedLayout? {
@@ -170,15 +181,7 @@ final class LayoutModel: ObservableObject {
 
     /// The real bar matches the saved layout for every item present in both.
     private func isOrganized() -> Bool {
-        guard let saved else { return true }
-        let current = currentLayout()
-        for section in MenuBarSection.allCases {
-            let present = Set(current[section])
-            let expected = saved[section].filter { present.contains($0) }
-            let actual = current[section].filter { saved.section(of: $0) != nil }
-            if expected != actual { return false }
-        }
-        return true
+        saved?.matches(currentLayout()) ?? true
     }
 
     // MARK: - Editing
