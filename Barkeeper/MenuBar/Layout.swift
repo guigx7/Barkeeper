@@ -101,9 +101,10 @@ final class LayoutModel: ObservableObject {
         set { services.profiles.setLayout(newValue) }
     }
     private var failedAttempt: [SavedLayout]?
-    private unowned let services: AppServices
+    /// Nil only when drawn in a snapshot test, where nothing reads the bar.
+    private unowned let services: AppServices!
 
-    init(services: AppServices) {
+    init(services: AppServices?) {
         self.services = services
     }
 

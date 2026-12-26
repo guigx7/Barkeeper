@@ -33,6 +33,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
+        CFBundleLocalizations: [en, pt-BR]
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         # Updates. Checks stay off until the user agrees (Sparkle asks on the second launch).
         SUFeedURL: https://github.com/guigx7/Barkeeper/releases/latest/download/appcast.xml

@@ -113,8 +113,8 @@ final class GroupStore: ObservableObject {
         button.image = image
         button.title = group.title
         button.imagePosition = group.title.isEmpty ? .imageOnly : (image == nil ? .noImage : .imageLeading)
-        if image == nil && group.title.isEmpty { button.title = "Group" }
-        button.toolTip = group.title.isEmpty ? "Menu bar item group" : group.title
+        if image == nil && group.title.isEmpty { button.title = L("Group") }
+        button.toolTip = group.title.isEmpty ? L("Menu bar item group") : group.title
         button.needsLayout = true
         button.needsDisplay = true
     }

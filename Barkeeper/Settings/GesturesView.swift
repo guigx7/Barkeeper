@@ -59,7 +59,7 @@ private struct ActionRow: View {
             Picker("", selection: $action) {
                 ForEach(Preferences.BarAction.allCases) { option in
                     if option.startsGroup { Divider() }
-                    Text(option.title).tag(option)
+                    Text(L(option.title)).tag(option)
                 }
             }
             .labelsHidden()

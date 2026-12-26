@@ -1,0 +1,261 @@
+/* Keys are the English text used in the code. */
+
+/* Menu */
+"Search Menu Bar Items…" = "Buscar itens da barra de menus…";
+"Layout Profile" = "Perfil de layout";
+"Settings…" = "Ajustes…";
+"Check for Updates…" = "Buscar atualizações…";
+"Permissions…" = "Permissões…";
+"Quit Barkeeper" = "Encerrar o Barkeeper";
+
+/* Sections */
+"Shown" = "Visíveis";
+"Hidden" = "Ocultos";
+"Always Hidden" = "Sempre ocultos";
+"Shown Items" = "Itens visíveis";
+"Hidden Items" = "Itens ocultos";
+"Always visible." = "Sempre à vista.";
+"Shown when you click the Barkeeper icon." = "Aparecem quando você clica no ícone do Barkeeper.";
+"Shown only with ⌥-click on the Barkeeper icon." = "Só aparecem com ⌥-clique no ícone do Barkeeper.";
+
+/* Settings window */
+"Barkeeper Settings" = "Ajustes do Barkeeper";
+"Search settings" = "Buscar nos ajustes";
+"Settings" = "Ajustes";
+"App" = "App";
+"General" = "Geral";
+"Appearance" = "Aparência";
+"Menu Bar Layout" = "Layout da barra de menus";
+"Barkeeper Bar" = "Barra do Barkeeper";
+"Gestures" = "Gestos";
+"Shortcuts" = "Atalhos";
+"About" = "Sobre";
+"Refresh" = "Atualizar";
+"Reload menu bar items" = "Recarregar os itens da barra de menus";
+"keywords.general" = "iniciar login sessão ocultar automaticamente option shift backup exportar importar atualização";
+"keywords.appearance" = "ícone abelha símbolo";
+"keywords.layout" = "itens ocultos visíveis arrastar espaçador grupo organizar perfil foco monitor tela automático";
+"keywords.bar" = "notch recorte abaixo ocultos";
+"keywords.gestures" = "passar ponteiro clique rolagem deslizar mesa espaço mission control exposé mostrar mesa atraso ações";
+"keywords.shortcuts" = "teclado teclas busca grupo";
+"keywords.about" = "versão site suporte comentários registros depuração encerrar tour";
+
+/* General */
+"Start at login" = "Abrir ao iniciar sessão";
+"Allow Barkeeper in System Settings → General → Login Items." = "Permita o Barkeeper em Ajustes do Sistema → Geral → Itens de Início.";
+"Opens automatically every time you log in." = "Abre automaticamente sempre que você inicia a sessão.";
+"Open Settings…" = "Abrir Ajustes…";
+"Hiding" = "Ocultação";
+"Automatically rehide" = "Ocultar de novo automaticamente";
+"Hide revealed items again when you click outside the menu bar." = "Oculta os itens revelados quando você clica fora da barra de menus.";
+"Shift-click the icon to show all items" = "Shift-clique no ícone mostra todos os itens";
+"Reveals Hidden and Always Hidden items, as long as they fit." = "Revela os itens Ocultos e Sempre ocultos, se houver espaço.";
+"Option-click the icon shows" = "Option-clique no ícone mostra";
+"All Hidden" = "Todos os ocultos";
+"Updates" = "Atualizações";
+"Checking connects to GitHub. Barkeeper uses the network for nothing else." = "A busca se conecta ao GitHub. O Barkeeper não usa a rede para mais nada.";
+"Check for updates automatically" = "Buscar atualizações automaticamente";
+"Check Now" = "Buscar agora";
+"Backup" = "Backup";
+"Settings, profiles and groups" = "Ajustes, perfis e grupos";
+"Save them to a file, or bring them from another Mac." = "Salve em um arquivo ou traga de outro Mac.";
+"Export…" = "Exportar…";
+"Import…" = "Importar…";
+"This file is not a Barkeeper backup." = "Este arquivo não é um backup do Barkeeper.";
+"This backup was made by a newer version of Barkeeper." = "Este backup foi feito por uma versão mais nova do Barkeeper.";
+"Replace all Barkeeper settings?" = "Substituir todos os ajustes do Barkeeper?";
+"Your profiles, groups and preferences are replaced by the ones in the backup. Barkeeper reopens to apply them." = "Seus perfis, grupos e preferências serão substituídos pelos do backup. O Barkeeper reabre para aplicá-los.";
+"Replace" = "Substituir";
+"Cancel" = "Cancelar";
+
+/* Appearance */
+"The Barkeeper icon always stays visible: it cannot be moved into a hidden section." = "O ícone do Barkeeper fica sempre visível: não pode ir para uma seção oculta.";
+"Menu bar icon" = "Ícone na barra de menus";
+"Choose the icon Barkeeper shows in the menu bar." = "Escolha o ícone do Barkeeper na barra de menus.";
+"Choose…" = "Escolher…";
+
+/* Barkeeper Bar */
+"A bar below the menu bar for hidden items. Useful on screens with a notch." = "Uma barra abaixo da barra de menus para os itens ocultos. Útil em telas com notch.";
+"Right-click an item in the bar to right-click it in the menu bar. Opened with a shortcut, use the arrow keys and Return." = "Um clique direito em um item da barra vale como clique direito na barra de menus. Ao abrir com um atalho, use as setas e Return.";
+"Use the Barkeeper Bar for hidden items" = "Usar a Barra do Barkeeper para itens ocultos";
+"When off, hidden items expand in the menu bar itself." = "Se desativada, os itens ocultos aparecem na própria barra de menus.";
+"Only on screens with a notch" = "Só em telas com notch";
+"Show items to the right when there's no room" = "Mostrar itens à direita quando não houver espaço";
+"A clicked item that would land behind the notch goes after the shown items." = "Um item clicado que ficaria atrás do notch vai para depois dos itens visíveis.";
+
+/* Gestures */
+"What the pointer does on the menu bar." = "O que o ponteiro faz na barra de menus.";
+"Show Hidden Items" = "Mostrar itens ocultos";
+"Hover over empty menu bar space" = "Passar o ponteiro sobre um espaço vazio da barra";
+"They hide again when the pointer leaves the menu bar." = "Eles se ocultam quando o ponteiro sai da barra de menus.";
+"Delay" = "Atraso";
+"Menu Bar Actions" = "Ações na barra de menus";
+"Switching desktops uses the shortcuts in System Settings → Keyboard → Keyboard Shortcuts → Mission Control." = "A troca de mesas usa os atalhos de Ajustes do Sistema → Teclado → Atalhos de Teclado → Mission Control.";
+"Click on empty space" = "Clique em um espaço vazio";
+"Away from menu bar items, app menus and the notch." = "Fora dos itens da barra, dos menus dos apps e do notch.";
+"Scroll or swipe" = "Rolar ou deslizar";
+"Anywhere on the menu bar, with a mouse wheel or a trackpad." = "Em qualquer ponto da barra de menus, com a roda do mouse ou o trackpad.";
+"Do Nothing" = "Não fazer nada";
+"Show / Hide Hidden Items" = "Mostrar/ocultar itens ocultos";
+"Hide Hidden Items" = "Ocultar itens ocultos";
+"Desktop on the Left" = "Mesa à esquerda";
+"Desktop on the Right" = "Mesa à direita";
+"Mission Control" = "Mission Control";
+"App Exposé" = "Exposé do app";
+"Show Desktop" = "Mostrar a mesa";
+"Left Click" = "Clique esquerdo";
+"Right Click" = "Clique direito";
+"Middle Click" = "Clique do meio";
+"Scroll Up" = "Rolar para cima";
+"Scroll Down" = "Rolar para baixo";
+"Scroll Left" = "Rolar para a esquerda";
+"Scroll Right" = "Rolar para a direita";
+
+/* Shortcuts */
+"These work in every app." = "Funcionam em qualquer app.";
+"Search menu bar items" = "Buscar itens da barra de menus";
+"Type a name and press Return to open the item's menu." = "Digite um nome e pressione Return para abrir o menu do item.";
+"Show / hide hidden items" = "Mostrar/ocultar itens ocultos";
+"In the Barkeeper Bar, use the arrow keys and Return." = "Na Barra do Barkeeper, use as setas e Return.";
+"Show Always Hidden items" = "Mostrar itens Sempre ocultos";
+"Open a Group" = "Abrir um grupo";
+"Open group" = "Abrir grupo";
+"Untitled group" = "Grupo sem título";
+"Type shortcut…" = "Digite o atalho…";
+"Record Shortcut" = "Gravar atalho";
+"Clear shortcut" = "Remover atalho";
+"Another app already uses this shortcut." = "Outro app já usa este atalho.";
+
+/* Search */
+"No items found" = "Nenhum item encontrado";
+"↩ Open" = "↩ Abrir";
+"⌥↩ Right-click" = "⌥↩ Clique direito";
+
+/* Layout */
+"Drag items between sections to rearrange your menu bar." = "Arraste os itens entre as seções para reorganizar a barra de menus.";
+"Sections" = "Seções";
+"Right-click a hidden item to have it appear for a moment whenever its icon changes. Needs Screen Recording." = "Clique com o botão direito em um item oculto para que ele apareça por um momento sempre que o ícone mudar. Exige a Gravação de Tela.";
+"Show When It Changes" = "Mostrar quando mudar";
+"Shows when it changes" = "Aparece quando muda";
+"Edit Group…" = "Editar grupo…";
+"Remove Spacer" = "Remover espaçador";
+"Drop items here" = "Solte itens aqui";
+"Spacer" = "Espaçador";
+"Group — click to edit" = "Grupo: clique para editar";
+"Palette" = "Paleta";
+"New spacers and groups appear right of the Barkeeper icon; drag them where you need them." = "Novos espaçadores e grupos aparecem à direita do ícone do Barkeeper; arraste-os para onde quiser.";
+"Add a Spacer" = "Adicionar espaçador";
+"Add a Menu Bar Item Group" = "Adicionar grupo de itens";
+"Organize" = "Organização";
+"Organize Now" = "Organizar agora";
+"Keep organized automatically" = "Manter organizado automaticamente";
+"When apps or displays change, once you stop typing and moving the pointer. Items you ⌘-drag in the menu bar go back to this layout." = "Quando apps ou telas mudam, assim que você para de digitar e de mover o ponteiro. Itens arrastados com ⌘ na barra de menus voltam a este layout.";
+"Reading menu bar…" = "Lendo a barra de menus…";
+"Menu Items Organized" = "Itens organizados";
+"Menu Bar Differs From Layout" = "A barra de menus está diferente do layout";
+"Organizing…" = "Organizando…";
+"Couldn't Organize" = "Não foi possível organizar";
+"Permission Needed" = "Permissão necessária";
+"Looking for items on the active menu bar." = "Procurando itens na barra de menus ativa.";
+"Your menu bar matches the layout below." = "Sua barra de menus corresponde ao layout abaixo.";
+"Some items moved since the layout was saved." = "Alguns itens mudaram de lugar desde que o layout foi salvo.";
+"Your mouse may pause briefly while items move." = "O mouse pode parar por um instante enquanto os itens se movem.";
+"Accessibility permission required" = "Permissão de Acessibilidade necessária";
+"Barkeeper needs it to read and move menu bar items." = "O Barkeeper precisa dela para ler e mover os itens da barra de menus.";
+"Barkeeper's dividers were not found on the menu bar" = "Os divisores do Barkeeper não foram encontrados na barra de menus";
+"Could not move %@: %@" = "Não foi possível mover %@: %@";
+"%lld item(s) could not be moved" = "Itens que não puderam ser movidos: %lld";
+"another move is in progress" = "outra movimentação está em andamento";
+"item window disappeared" = "a janela do item sumiu";
+"item is off screen even with every section revealed" = "o item fica fora da tela mesmo com todas as seções reveladas";
+"item did not reach its destination" = "o item não chegou ao destino";
+
+/* Profiles */
+"Default" = "Padrão";
+"Profile" = "Perfil";
+"To use a profile with a Focus, add a Barkeeper filter to it in System Settings → Focus." = "Para usar um perfil com um Foco, adicione um filtro do Barkeeper a ele em Ajustes do Sistema → Foco.";
+"Active profile" = "Perfil ativo";
+"Each profile keeps its own arrangement." = "Cada perfil guarda a própria organização.";
+"New Profile…" = "Novo perfil…";
+"Rename…" = "Renomear…";
+"Delete Profile" = "Apagar perfil";
+"Profile actions" = "Ações do perfil";
+"Use when connected to" = "Usar quando conectado a";
+"No display" = "Nenhuma tela";
+"Rename Profile" = "Renomear perfil";
+"New Profile" = "Novo perfil";
+"Name" = "Nome";
+"Rename" = "Renomear";
+"Create" = "Criar";
+"It starts as a copy of the current arrangement." = "Ele começa como uma cópia da organização atual.";
+"Delete “%@”?" = "Apagar “%@”?";
+"Use Layout Profile" = "Usar perfil de layout";
+"Arranges the menu bar with a layout profile while this Focus is on." = "Organiza a barra de menus com um perfil de layout enquanto este Foco estiver ativo.";
+"Switch Layout Profile" = "Trocar perfil de layout";
+"Arranges the menu bar with a layout profile." = "Organiza a barra de menus com um perfil de layout.";
+
+/* Groups */
+"Menu bar item group" = "Grupo de itens da barra de menus";
+"Group menu bar item" = "Item do grupo na barra de menus";
+"Icon and title" = "Ícone e título";
+"Choose icon" = "Escolher ícone";
+"Clear icon" = "Remover ícone";
+"Title" = "Título";
+"Emoji" = "Emoji";
+"Show on hover over menu bar item" = "Mostrar ao passar o ponteiro sobre o item";
+"Group items" = "Itens do grupo";
+"Drag items here from the palette below" = "Arraste itens da paleta abaixo para cá";
+"Remove from Group" = "Remover do grupo";
+"Menu bar item palette, drag from here to the Group items" = "Paleta de itens: arraste daqui para os itens do grupo";
+"No other items" = "Nenhum outro item";
+"Add to Group" = "Adicionar ao grupo";
+"Delete Menu Bar Item Group" = "Apagar grupo de itens";
+"Done" = "OK";
+"Group" = "Grupo";
+
+/* Permissions */
+"Permissions" = "Permissões";
+"Barkeeper Permissions" = "Permissões do Barkeeper";
+"Barkeeper needs these permissions to manage your menu bar." = "O Barkeeper precisa destas permissões para gerenciar a barra de menus.";
+"After granting Screen Recording, macOS may ask you to quit and reopen Barkeeper." = "Depois de conceder a Gravação de Tela, o macOS pode pedir para encerrar e reabrir o Barkeeper.";
+"Accessibility" = "Acessibilidade";
+"Screen Recording" = "Gravação de Tela";
+"Needed to read, click and move menu bar items." = "Necessária para ler, clicar e mover os itens da barra de menus.";
+"Needed to show images of hidden menu bar items." = "Necessária para mostrar as imagens dos itens ocultos.";
+"%@ (optional)" = "%@ (opcional)";
+"Granted" = "Concedida";
+"Grant…" = "Conceder…";
+"Continue" = "Continuar";
+
+/* Welcome */
+"Back" = "Voltar";
+"Start Using Barkeeper" = "Começar a usar";
+"Welcome to Barkeeper" = "Conheça o Barkeeper";
+"It tucks away the menu bar items you rarely need and brings them back in a click." = "Ele guarda os itens da barra de menus que você quase não usa e os traz de volta com um clique.";
+"What do you want to see?" = "O que você quer ver?";
+"Turn off what you rarely use. You can change this at any time." = "Desative o que você quase não usa. Dá para mudar quando quiser.";
+"You're all set" = "Tudo pronto";
+"A few things worth knowing:" = "Algumas dicas:";
+"Click the Barkeeper icon" = "Clique no ícone do Barkeeper";
+"Shows the hidden items. Right-click it for settings." = "Mostra os itens ocultos. Use o clique direito para abrir os ajustes.";
+"Press %@" = "Pressione %@";
+"Finds any menu bar item by name and opens it." = "Encontra qualquer item da barra de menus pelo nome e o abre.";
+"In settings, drag items to reorder, hide or group them." = "Nos ajustes, arraste os itens para reordenar, ocultar ou agrupar.";
+
+/* About */
+"Version %@" = "Versão %@";
+"Keeps your menu bar tidy.\nHide, group and rearrange menu bar items, and reach hidden ones in a click." = "Mantém sua barra de menus em ordem.\nOculte, agrupe e reorganize os itens, e alcance os ocultos com um clique.";
+"Send Feedback" = "Enviar comentários";
+"Export Debug Logs…" = "Exportar registros de depuração…";
+"View on GitHub" = "Ver no GitHub";
+"Help" = "Ajuda";
+"Welcome tour" = "Tour de boas-vindas";
+"The introduction shown on first launch." = "A introdução mostrada na primeira vez.";
+"Show" = "Mostrar";
+"Support" = "Suporte";
+"Questions and known issues." = "Dúvidas e problemas conhecidos.";
+"Open" = "Abrir";
+"Debug logs" = "Registros de depuração";
+"Saves this session's log to a text file you can attach to a bug report." = "Salva o registro desta sessão em um arquivo de texto para anexar a um relato de erro.";
+"Hidden items come back to the menu bar while Barkeeper is not running." = "Os itens ocultos voltam à barra de menus enquanto o Barkeeper não está aberto.";
+"Quit" = "Encerrar";

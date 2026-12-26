@@ -1,6 +1,23 @@
 import AppKit
+import ObjectiveC
 import SwiftUI
 import XCTest
+
+/// Portuguese texts, read from the source tree: the test runner's bundle has no translations.
+private let portuguese: [String: String] = {
+    let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("Barkeeper/Resources/pt-BR.lproj/Localizable.strings")
+    return NSDictionary(contentsOf: file) as? [String: String] ?? [:]
+}()
+
+private extension Bundle {
+    @objc func snapshotString(forKey key: String, value: String?, table: String?) -> String { portuguese[key] ?? value ?? key }
+
+    static func swapStrings() {
+        method_exchangeImplementations(class_getInstanceMethod(Bundle.self, #selector(localizedString(forKey:value:table:)))!,
+                                       class_getInstanceMethod(Bundle.self, #selector(snapshotString(forKey:value:table:)))!)
+    }
+}
 
 /// Renders screens to PNG files for a visual check. Only runs with `TEST_RUNNER_SNAPSHOT_DIR` set.
 @MainActor
@@ -55,11 +72,14 @@ final class SnapshotTests: XCTestCase {
 
     func testSettingsPages() throws {
         let prefs = Preferences.shared
+        Bundle.swapStrings()
+        defer { Bundle.swapStrings() }
         try render("general", width: 640, dark: true, GeneralView(prefs: prefs, updater: Updater()).padding(20))
         try render("appearance", width: 640, dark: false, AppearanceView(prefs: prefs).padding(20))
         try render("bar", width: 640, dark: true, BarView(prefs: prefs).padding(20))
         try render("gestures", width: 640, dark: true, GesturesView(prefs: prefs).padding(20))
         try render("shortcuts", width: 640, dark: true, ShortcutsView(prefs: prefs, hotKeys: HotKeyCenter(), groups: GroupStore()).padding(20))
+        try render("profile", width: 640, dark: true, ProfileCard(profiles: ProfileStore()).padding(20))
     }
 
     func testPanels() throws {
@@ -76,6 +96,16 @@ final class SnapshotTests: XCTestCase {
                 SearchPanel.Entry(item: item($0, $1), image: symbol($1, color), appName: "Some App", section: .hidden)
             })
             try renderOnScreen("search-\(dark ? "dark" : "light")", width: 520, height: 372, dark: dark, SearchView(model: model) { _ in })
+        }
+    }
+
+    /// The welcome tour without services: only the steps that don't read the menu bar.
+    func testWelcome() throws {
+        Bundle.swapStrings()
+        defer { Bundle.swapStrings() }
+        for step in [WelcomeView.Step.intro, .permissions, .ready] {
+            try render("welcome-\(step)", width: 540, height: 500, dark: step != .intro,
+                       WelcomeView(permissions: PermissionsModel(), layout: LayoutModel(services: nil), prefs: .shared, step: step) {})
         }
     }
 }

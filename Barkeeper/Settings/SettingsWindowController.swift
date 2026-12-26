@@ -15,7 +15,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 860, height: height),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                               backing: .buffered, defer: true)
-        window.title = "Barkeeper Settings"
+        window.title = L("Barkeeper Settings")
         window.isReleasedWhenClosed = false
         window.toolbarStyle = .unified
         window.setFrameAutosaveName("BarkeeperSettingsWindow")

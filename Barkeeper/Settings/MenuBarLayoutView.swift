@@ -64,8 +64,8 @@ private struct StatusCard: View {
             HStack(spacing: 10) {
                 icon.font(.system(size: 18))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.system(size: 13, weight: .medium))
-                    Text(detail).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2)
+                    Text(L(title)).font(.system(size: 13, weight: .medium))
+                    Text(L(detail)).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2)
                 }
                 Spacer()
                 if model.status == .unorganized || isFailure {
@@ -145,9 +145,9 @@ private struct SectionStrip: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 IconTile(symbol: section.symbol, size: 22)
-                Text(section == .alwaysHidden ? "Always Hidden" : "\(section.title) Items")
+                Text(L(section == .alwaysHidden ? "Always Hidden" : "\(section.title) Items"))
                     .font(.system(size: 13, weight: .semibold))
-                Text(section.hint).font(.system(size: 11)).foregroundStyle(.tertiary)
+                Text(L(section.hint)).font(.system(size: 11)).foregroundStyle(.tertiary)
                 Spacer()
             }
 
@@ -240,7 +240,7 @@ private struct ItemCell: View {
         }
         .opacity(isDragging ? 0.3 : (entry.isDraggable ? 1 : 0.55))
         .contentShape(Rectangle())
-        .help(entry.isSpacer ? "Spacer" : entry.groupID != nil ? "Group — click to edit" : entry.item.displayName)
+        .help(entry.isSpacer ? L("Spacer") : entry.groupID != nil ? L("Group — click to edit") : entry.item.displayName)
     }
 }
 

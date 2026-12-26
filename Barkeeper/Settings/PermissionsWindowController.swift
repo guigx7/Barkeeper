@@ -8,7 +8,7 @@ final class PermissionsWindowController: NSWindowController, NSWindowDelegate {
     init(model: PermissionsModel) {
         self.model = model
         let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: true)
-        window.title = "Barkeeper Permissions"
+        window.title = L("Barkeeper Permissions")
         window.isReleasedWhenClosed = false
         super.init(window: window)
         window.delegate = self

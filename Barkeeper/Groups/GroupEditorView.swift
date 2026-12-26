@@ -115,7 +115,7 @@ private struct ItemWell<Menu: View>: View {
     var body: some View {
         ZStack(alignment: .leading) {
             if entries.isEmpty {
-                Text(placeholder).font(.system(size: 11)).foregroundStyle(.white.opacity(0.4))
+                Text(L(placeholder)).font(.system(size: 11)).foregroundStyle(.white.opacity(0.4))
                     .frame(maxWidth: .infinity)
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 40), spacing: 2)], alignment: .leading, spacing: 2) {

@@ -79,17 +79,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             menu.addItem(withTitle: L("Layout Profile"), action: nil, keyEquivalent: "").submenu = submenu
         }
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
+        menu.addItem(withTitle: L("Settings…"), action: #selector(showSettings), keyEquivalent: ",").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: L("Check for Updates…"), action: #selector(checkForUpdates), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Permissions…", action: #selector(showPermissions), keyEquivalent: "").target = self
+        menu.addItem(withTitle: L("Permissions…"), action: #selector(showPermissions), keyEquivalent: "").target = self
         // Diagnostics only when the menu is opened with ⌥ held.
         if NSEvent.modifierFlags.contains(.option) {
             menu.addItem(withTitle: "Log Menu Bar Items", action: #selector(logMenuBarItems), keyEquivalent: "").target = self
             menu.addItem(withTitle: "Show Item Images (Debug)", action: #selector(showDebugItems), keyEquivalent: "").target = self
         }
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit Barkeeper", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: L("Quit Barkeeper"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         return menu
     }
 

@@ -44,7 +44,9 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 
     func matches(_ query: String) -> Bool {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        return q.isEmpty || title.lowercased().contains(q) || keywords.contains { $0.contains(q) }
+        let localized = L("keywords.\(rawValue)") // the translation adds its own words
+        return q.isEmpty || L(title).lowercased().contains(q) || keywords.contains { $0.contains(q) }
+            || (!localized.hasPrefix("keywords.") && localized.contains(q))
     }
 
     static let sections: [(title: String, pages: [SettingsPage])] = [
@@ -77,9 +79,9 @@ struct SettingsView: View {
                 ForEach(SettingsPage.sections, id: \.title) { section in
                     let pages = section.pages.filter { $0.matches(search) }
                     if !pages.isEmpty {
-                        Section(section.title) {
+                        Section(L(section.title)) {
                             ForEach(pages) { page in
-                                Label(page.title, systemImage: page.symbol).tag(page)
+                                Label(L(page.title), systemImage: page.symbol).tag(page)
                             }
                         }
                     }
