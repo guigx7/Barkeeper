@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.services = services
         services.controlItems.onClick = { [weak services] flags in services?.handleIconClick(flags) }
         services.controlItems.menuProvider = { [weak self] in self?.makeMenu() ?? NSMenu() }
+        services.requestPermissions = { [weak self] in self?.showPermissions() }
         if !permissions.allGranted {
             showPermissions()
         }
@@ -56,6 +57,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
+        let search = menu.addItem(withTitle: L("Search Menu Bar Items…"), action: #selector(searchItems), keyEquivalent: "")
+        search.target = self
+        menu.addItem(.separator())
         menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "Permissions…", action: #selector(showPermissions), keyEquivalent: "").target = self
@@ -68,6 +72,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(withTitle: "Quit Barkeeper", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         return menu
     }
+
+    @objc func searchItems() { services?.toggleSearch() }
 
     @objc func logMenuBarItems() {
         Task { await DebugProbe.logScan() }

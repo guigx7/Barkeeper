@@ -1,6 +1,9 @@
 import AppKit
 import CoreGraphics
 
+/// Mouse button used to open an item.
+enum MouseButton: Sendable { case left, right }
+
 /// Synthetic mouse input used to ⌘-drag menu bar items.
 enum EventSynth {
     nonisolated(unsafe) private static let source: CGEventSource? = {
@@ -14,8 +17,8 @@ enum EventSynth {
 
     static var cursorLocation: CGPoint { CGEvent(source: nil)?.location ?? .zero }
 
-    static func post(_ type: CGEventType, at point: CGPoint, command: Bool) {
-        guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: .left)
+    static func post(_ type: CGEventType, at point: CGPoint, command: Bool, button: CGMouseButton = .left) {
+        guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: button)
         else { return }
         event.flags = command ? .maskCommand : []
         event.setIntegerValueField(.mouseEventClickState, value: 1)

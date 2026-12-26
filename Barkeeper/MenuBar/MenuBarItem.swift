@@ -1,5 +1,4 @@
-import CoreGraphics
-import Foundation
+import AppKit
 
 /// Stable identity of a menu bar item across launches: owning app + item name within that app.
 struct ItemIdentity: Hashable, Codable, Sendable, CustomStringConvertible {
@@ -27,6 +26,14 @@ struct MenuBarItem: Identifiable, Hashable, Sendable {
     let isOnScreen: Bool
 
     var isBarkeeper: Bool { identity.namespace == Bundle.main.bundleIdentifier }
+
+    /// Icon of the owning app, for when the item itself can't be captured.
+    var appIcon: NSImage? {
+        guard let pid = appPID else { return nil }
+        let icon = NSRunningApplication(processIdentifier: pid)?.icon
+        icon?.size = NSSize(width: 18, height: 18)
+        return icon
+    }
 
     /// Items macOS does not allow to be ⌘-dragged.
     var isMovable: Bool {

@@ -1,13 +1,17 @@
 import SwiftUI
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, layout, about
+    case general, appearance, layout, bar, gestures, shortcuts, about
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .general: "General"
+        case .appearance: "Appearance"
         case .layout: "Menu Bar Layout"
+        case .bar: "Barkeeper Bar"
+        case .gestures: "Gestures"
+        case .shortcuts: "Shortcuts"
         case .about: "About"
         }
     }
@@ -15,7 +19,11 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .general: "gearshape"
+        case .appearance: "paintbrush"
         case .layout: "menubar.rectangle"
+        case .bar: "rectangle.topthird.inset.filled"
+        case .gestures: "cursorarrow.motionlines"
+        case .shortcuts: "keyboard"
         case .about: "info.circle"
         }
     }
@@ -23,9 +31,12 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     /// Words the sidebar search matches besides the title.
     var keywords: [String] {
         switch self {
-        case .general: ["login", "start", "hover", "click", "scroll", "swipe", "desktop", "space", "mission control",
-                        "expose", "exposé", "show desktop", "right click", "middle click", "actions", "bar", "notch",
-                        "rehide", "hide", "option", "shift", "icon", "divider", "bee"]
+        case .general: ["login", "start", "rehide", "hide", "option", "shift"]
+        case .appearance: ["icon", "bee", "symbol"]
+        case .bar: ["notch", "below", "hidden"]
+        case .gestures: ["hover", "click", "scroll", "swipe", "desktop", "space", "mission control", "expose", "exposé",
+                         "show desktop", "right click", "middle click", "actions", "delay"]
+        case .shortcuts: ["keyboard", "hotkey", "keys", "search", "group"]
         case .layout: ["items", "hidden", "always hidden", "shown", "drag", "spacer", "group", "organize"]
         case .about: ["version", "website", "support", "feedback", "logs", "debug", "quit"]
         }
@@ -37,7 +48,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     }
 
     static let sections: [(title: String, pages: [SettingsPage])] = [
-        ("Settings", [.general, .layout]),
+        ("Settings", [.general, .appearance, .layout, .bar, .gestures, .shortcuts]),
         ("App", [.about]),
     ]
 }
@@ -45,7 +56,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 @MainActor
 final class SettingsNavigation: ObservableObject {
     @Published var page: SettingsPage = {
-        // Debug: `--settings-page <general|layout|about>`.
+        // Debug: `--settings-page <page>`.
         let args = ProcessInfo.processInfo.arguments
         if let i = args.firstIndex(of: "--settings-page"), i + 1 < args.count, let p = SettingsPage(rawValue: args[i + 1]) {
             return p
@@ -81,6 +92,10 @@ struct SettingsView: View {
                 Group {
                     switch navigation.page {
                     case .general: GeneralView(prefs: prefs)
+                    case .appearance: AppearanceView(prefs: prefs)
+                    case .bar: BarView(prefs: prefs)
+                    case .gestures: GesturesView(prefs: prefs)
+                    case .shortcuts: ShortcutsView(prefs: prefs, hotKeys: AppServices.shared.hotKeys, groups: AppServices.shared.groups)
                     case .layout: MenuBarLayoutView(model: layout)
                     case .about: AboutView()
                     }

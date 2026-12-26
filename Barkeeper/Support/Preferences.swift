@@ -72,6 +72,18 @@ final class Preferences: ObservableObject {
         didSet { for (b, a) in clickActions { defaults.set(a.rawValue, forKey: b.key) } }
     }
 
+    /// Global shortcuts by `ShortcutAction.id`.
+    @Published private(set) var shortcuts: [String: KeyCombo] {
+        didSet { if let data = try? JSONEncoder().encode(shortcuts) { defaults.set(data, forKey: Keys.shortcuts) } }
+    }
+
+    /// A combination belongs to one action: assigning it takes it from any other.
+    func setShortcut(_ combo: KeyCombo?, for action: ShortcutAction) {
+        var next = shortcuts.filter { $0.value != combo }
+        next[action.id] = combo
+        shortcuts = next
+    }
+
     enum OptionClickItems: String, CaseIterable, Sendable {
         case allHidden, alwaysHidden
     }
@@ -99,6 +111,7 @@ final class Preferences: ObservableObject {
         static let revealOnHover = "revealOnHover"
         static let hoverDelay = "hoverDelay"
         static let iconSymbol = "iconSymbol"
+        static let shortcuts = "shortcuts"
     }
 
     private init() {
@@ -127,6 +140,8 @@ final class Preferences: ObservableObject {
         clickActions = Dictionary(uniqueKeysWithValues: ClickButton.allCases.map { b in
             (b, store.string(forKey: b.key).flatMap(BarAction.init(rawValue:)) ?? b.defaultAction)
         })
+        shortcuts = defaults.data(forKey: Keys.shortcuts).flatMap { try? JSONDecoder().decode([String: KeyCombo].self, from: $0) }
+            ?? [ShortcutAction.search.id: KeyCombo(keyCode: 11, modifiers: 0x1900)] // ⌃⌥⌘B
         revealOnHover = defaults.bool(forKey: Keys.revealOnHover)
         hoverDelay = defaults.double(forKey: Keys.hoverDelay)
         iconSymbol = defaults.string(forKey: Keys.iconSymbol) ?? "custom.bee"

@@ -15,6 +15,8 @@ final class AppServices {
     let activator: ItemActivator
     let prefs = Preferences.shared
     let triggers = BarTriggers()
+    let hotKeys = HotKeyCenter()
+    let searchPanel = SearchPanel()
     private var subscriptions: Set<AnyCancellable> = []
     private var watcher: BarWatcher?
     /// Last full scan of the active bar; lets the Barkeeper Bar open without waiting for AX.
@@ -47,6 +49,11 @@ final class AppServices {
         triggers.start()
         prefs.$iconSymbol.dropFirst().sink { [weak self] symbol in self?.controlItems.setIcon(symbol) }
             .store(in: &subscriptions)
+        hotKeys.perform = { [weak self] action in self?.handleShortcut(action) }
+        prefs.$shortcuts.combineLatest(groups.$groups).sink { [weak self] shortcuts, groups in
+            let actions = ShortcutAction.fixed + groups.map { .openGroup($0.id) }
+            self?.hotKeys.set(Dictionary(uniqueKeysWithValues: actions.compactMap { a in shortcuts[a.id].map { (a, $0) } }))
+        }.store(in: &subscriptions)
         watcher = BarWatcher(services: self)
         // Status item windows get their frames on the next layout pass.
         Task { [hider, weak self] in
@@ -164,12 +171,77 @@ final class AppServices {
         return [.desktopLeft, .desktopRight, .missionControl, .appExpose, .showDesktop].contains(a)
     }
 
+    // MARK: - Shortcuts and search
+
+    /// Asks for permissions; set by the app delegate.
+    var requestPermissions: (() -> Void)?
+
+    private func handleShortcut(_ action: ShortcutAction) {
+        guard Permission.accessibility.isGranted else {
+            requestPermissions?()
+            return
+        }
+        switch action {
+        case .search: toggleSearch()
+        case .toggleHidden: handleIconClick([], keyboard: true)
+        case .showAlwaysHidden: handleIconClick(.option, keyboard: true)
+        case .openGroup(let id):
+            guard !mover.isMoving, !activator.isBusy, let group = groups.group(id: id) else { return }
+            Task { await openGroup(group, anchorWindowID: groups.windowID(of: group), hover: false, keyboard: true) }
+        }
+    }
+
+    func toggleSearch() {
+        if searchPanel.isVisible {
+            searchPanel.close()
+            return
+        }
+        guard !mover.isMoving, !activator.isBusy else { return }
+        if barPanel.isVisible { barPanel.close(animated: false) }
+        searchPanel.show(itemAppearance: menuBarAppearance)
+        Task { await loadSearch() }
+    }
+
+    private func loadSearch() async {
+        guard let snapshot = await quickSnapshot() else {
+            searchPanel.load([])
+            return
+        }
+        let items = snapshot.items.filter { !$0.isBarkeeper }
+        let images = await itemImages(items)
+        // Hidden items first: they are the ones worth searching for.
+        let order: [MenuBarSection] = [.hidden, .alwaysHidden, .shown]
+        let entries = items.map { item in
+            SearchPanel.Entry(item: item, image: images[item.windowID],
+                              appName: item.appPID.flatMap { NSRunningApplication(processIdentifier: $0)?.localizedName },
+                              section: snapshot.section(of: item))
+        }
+        searchPanel.onSelect = { [weak self] item, button in
+            Task { await self?.activator.activate(item, button: button, in: snapshot) }
+        }
+        searchPanel.load(order.flatMap { section in entries.filter { $0.section == section } } + entries.filter { $0.section == nil })
+    }
+
+    /// How the menu bar draws its items. It depends on the wallpaper, not on the system theme.
+    var menuBarAppearance: NSAppearance? { controlItems.mainItem.button?.effectiveAppearance }
+
+    /// Images of items, or their app's icon when they can't be captured.
+    private func itemImages(_ items: [MenuBarItem]) async -> [CGWindowID: NSImage] {
+        let captured = Permission.screenRecording.isGranted ? await ScreenCapture.images(windowIDs: items.map(\.windowID)) : [:]
+        var result: [CGWindowID: NSImage] = [:]
+        for item in items {
+            result[item.windowID] = captured[item.windowID].map { NSImage(cgImage: $0, size: item.frame.size) } ?? item.appIcon
+        }
+        return result
+    }
+
     // MARK: - Barkeeper icon
 
     /// Click on the Barkeeper icon: reveal on the bar, or open the Barkeeper Bar when enabled.
-    func handleIconClick(_ flags: NSEvent.ModifierFlags) {
-        // Items are being moved: the dividers belong to that session until it ends.
-        guard !mover.isMoving else { return }
+    func handleIconClick(_ flags: NSEvent.ModifierFlags, keyboard: Bool = false) {
+        // Items are being moved: the dividers belong to that session until it ends. A click can't
+        // land while an item's menu is open, but a shortcut can.
+        guard !mover.isMoving, !(keyboard && activator.isBusy) else { return }
         if barPanel.isVisible {
             barPanel.close(animated: true)
             return
@@ -185,10 +257,10 @@ final class AppServices {
         let sections: [MenuBarSection] = flags.contains(.option)
             ? (prefs.optionClickItems == .allHidden ? [.hidden, .alwaysHidden] : [.alwaysHidden])
             : [.hidden]
-        Task { await openBar(sections) }
+        Task { await openBar(sections, keyboard: keyboard) }
     }
 
-    private func openBar(_ sections: [MenuBarSection]) async {
+    private func openBar(_ sections: [MenuBarSection], keyboard: Bool) async {
         guard let snapshot = await quickSnapshot(), let main = snapshot.controlItem(.main) else { return }
         if prefs.barOnlyOnNotch && !snapshot.display.hasNotch {
             hider.handleClick(modifiers: sections.contains(.alwaysHidden) ? .option : [])
@@ -203,12 +275,12 @@ final class AppServices {
             Log.menuBar.info("Barkeeper Bar: nothing to show")
             return
         }
-        await presentBar(items, snapshot: snapshot, anchor: main.frame, anchorWindowID: main.windowID)
+        await presentBar(items, snapshot: snapshot, anchor: main.frame, anchorWindowID: main.windowID, keyboard: keyboard)
     }
 
     // MARK: - Groups
 
-    private func openGroup(_ group: MenuBarGroup, anchorWindowID: CGWindowID?, hover: Bool) async {
+    private func openGroup(_ group: MenuBarGroup, anchorWindowID: CGWindowID?, hover: Bool, keyboard: Bool = false) async {
         if barPanel.isVisible {
             let sameGroup = barPanel.anchorWindowID == anchorWindowID
             // Hover only opens: hovering the icon of the group already shown leaves it open.
@@ -225,7 +297,7 @@ final class AppServices {
             Log.menuBar.info("Group \(group.id, privacy: .public) has no running members")
             return
         }
-        await presentBar(items, snapshot: snapshot, anchor: anchor, anchorWindowID: anchorWindowID)
+        await presentBar(items, snapshot: snapshot, anchor: anchor, anchorWindowID: anchorWindowID, keyboard: keyboard)
     }
 
     /// Applies membership changes on the real bar: new members go to Always Hidden, removed members
@@ -267,17 +339,19 @@ final class AppServices {
 
     // MARK: - Panel
 
-    private func presentBar(_ items: [MenuBarItem], snapshot: MenuBarSnapshot, anchor: CGRect, anchorWindowID: CGWindowID?) async {
-        let images = await ScreenCapture.images(windowIDs: items.map(\.windowID))
+    private func presentBar(_ items: [MenuBarItem], snapshot: MenuBarSnapshot, anchor: CGRect, anchorWindowID: CGWindowID?,
+                            keyboard: Bool) async {
+        let images = await itemImages(items)
         let entries = items.map { item in
-            BarPanel.Entry(item: item, image: images[item.windowID].map { NSImage(cgImage: $0, size: item.frame.size) })
+            BarPanel.Entry(item: item, image: images[item.windowID])
         }
-        barPanel.onSelect = { [weak self] item in
+        barPanel.onSelect = { [weak self] item, button in
             guard let self else { return }
             self.barPanel.close(animated: true)
-            Task { await self.activator.activate(item, in: snapshot) }
+            Task { await self.activator.activate(item, button: button, in: snapshot) }
         }
-        barPanel.show(entries, anchor: anchor, anchorWindowID: anchorWindowID, display: snapshot.display)
+        barPanel.show(entries, anchor: anchor, anchorWindowID: anchorWindowID, display: snapshot.display,
+                      appearance: menuBarAppearance, keyboard: keyboard)
     }
 
     func move(_ item: MenuBarItem, to section: MenuBarSection) async {

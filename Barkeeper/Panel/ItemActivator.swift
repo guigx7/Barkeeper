@@ -19,10 +19,22 @@ final class ItemActivator {
     /// Opens the item's real menu without touching the pointer when possible: reveal its section
     /// (dividers shrink), press it through Accessibility, rehide once the menu closes. Falls back to
     /// moving the item with ⌘-drag only when it does not fit on screen even when revealed.
-    func activate(_ item: MenuBarItem, in snapshot: MenuBarSnapshot) async {
-        guard !isBusy else { return }
+    ///
+    /// A right click has no Accessibility equivalent, so it is always a synthetic click.
+    func activate(_ item: MenuBarItem, button: MouseButton = .left, in snapshot: MenuBarSnapshot) async {
+        guard !isBusy, !mover.isMoving else { return }
         isBusy = true
         defer { isBusy = false }
+
+        if snapshot.section(of: item) == .shown, let frame = await waitUntilVisible(item, on: snapshot.display) {
+            // Already on the bar: nothing to reveal or cover.
+            let before = Set(WindowServer.onScreenWindows().map(\.windowID))
+            if await !open(item, button: button, frame: frame, in: snapshot) {
+                click(at: CGPoint(x: frame.midX, y: frame.midY), button: button)
+            }
+            await waitForMenuToClose(of: item, ignoring: before)
+            return
+        }
 
         let started = ContinuousClock.now
         let previous = hider.state
@@ -33,12 +45,11 @@ final class ItemActivator {
         defer { cover.close() }
         hider.apply(section == .alwaysHidden ? .revealedAll : .revealedHidden)
 
-        if let frame = await waitUntilVisible(item, on: snapshot.display), let pid = item.appPID ?? Optional(item.windowOwnerPID) {
+        if let frame = await waitUntilVisible(item, on: snapshot.display) {
             uncover(item, displays: displays, active: snapshot.display)
             let before = Set(WindowServer.onScreenWindows().map(\.windowID))
-            let (index, count) = position(of: item, in: snapshot)
-            if await AX.pressMenuBarItem(pid: pid, frame: frame, index: index, count: count) {
-                Log.menuBar.info("Opened \(item.identity.description, privacy: .public) in place via AX in \(started.duration(to: .now), privacy: .public)")
+            if await open(item, button: button, frame: frame, in: snapshot) {
+                Log.menuBar.info("Opened \(item.identity.description, privacy: .public) in place in \(started.duration(to: .now), privacy: .public)")
                 await waitForMenuToClose(of: item, ignoring: before)
                 hider.apply(previous)
                 // Let the dividers collapse before lifting the still image.
@@ -50,7 +61,17 @@ final class ItemActivator {
         hider.apply(previous)
         cover.close()
         try? await Task.sleep(for: .milliseconds(100))
-        await activateByMoving(item, in: snapshot)
+        await activateByMoving(item, button: button, in: snapshot)
+    }
+
+    /// Opens an item that is on screen. False if Accessibility could not press it.
+    private func open(_ item: MenuBarItem, button: MouseButton, frame: CGRect, in snapshot: MenuBarSnapshot) async -> Bool {
+        if button == .right {
+            click(at: CGPoint(x: frame.midX, y: frame.midY), button: .right)
+            return true
+        }
+        let (index, count) = position(of: item, in: snapshot)
+        return await AX.pressMenuBarItem(pid: item.appPID ?? item.windowOwnerPID, frame: frame, index: index, count: count)
     }
 
     /// Opens the cover over the clicked item and over Barkeeper's own shown items (the capture
@@ -95,7 +116,7 @@ final class ItemActivator {
     }
 
     /// Fallback: ⌘-drag the item into view, click it, wait, move it back. Moves the pointer.
-    private func activateByMoving(_ item: MenuBarItem, in snapshot: MenuBarSnapshot) async {
+    private func activateByMoving(_ item: MenuBarItem, button: MouseButton, in snapshot: MenuBarSnapshot) async {
         guard let main = snapshot.controlItem(.main) else { return }
         let display = snapshot.display
 
@@ -124,10 +145,8 @@ final class ItemActivator {
         }
 
         let before = Set(WindowServer.onScreenWindows().map(\.windowID))
-        let pid = item.appPID ?? item.windowOwnerPID
-        let (axIndex, axCount) = position(of: item, in: snapshot)
-        if await !AX.pressMenuBarItem(pid: pid, frame: frame, index: axIndex, count: axCount) {
-            click(at: CGPoint(x: frame.midX, y: frame.midY))
+        if await !open(item, button: button, frame: frame, in: snapshot) {
+            click(at: CGPoint(x: frame.midX, y: frame.midY), button: button)
         }
         Log.menuBar.info("Activated \(item.identity.description, privacy: .public) in \(started.duration(to: .now), privacy: .public)")
 
@@ -139,11 +158,13 @@ final class ItemActivator {
         }
     }
 
-    private func click(at point: CGPoint) {
+    private func click(at point: CGPoint, button: MouseButton) {
+        let (down, up, cgButton): (CGEventType, CGEventType, CGMouseButton) = button == .left
+            ? (.leftMouseDown, .leftMouseUp, .left) : (.rightMouseDown, .rightMouseUp, .right)
         let saved = EventSynth.cursorLocation
         EventSynth.post(.mouseMoved, at: point, command: false)
-        EventSynth.post(.leftMouseDown, at: point, command: false)
-        EventSynth.post(.leftMouseUp, at: point, command: false)
+        EventSynth.post(down, at: point, command: false, button: cgButton)
+        EventSynth.post(up, at: point, command: false, button: cgButton)
         EventSynth.warpCursor(to: saved)
     }
 

@@ -148,7 +148,7 @@ final class LayoutModel: ObservableObject {
             if item.isBarkeeper, item.identity.name == ControlItems.Name.hidden.rawValue
                 || item.identity.name == ControlItems.Name.alwaysHidden.rawValue { continue }
             guard let section = snap.section(of: item) else { continue }
-            let image = images[item.windowID].map { NSImage(cgImage: $0, size: item.frame.size) } ?? Self.fallbackImage(for: item)
+            let image = images[item.windowID].map { NSImage(cgImage: $0, size: item.frame.size) } ?? item.appIcon
             let entry = LayoutEntry(item: item, image: image)
             if !item.isBarkeeper && item.isMovable { all.append(entry) }
             // Group members live inside their group, not in the section strips.
@@ -162,13 +162,6 @@ final class LayoutModel: ObservableObject {
             saved?.save()
         }
         status = isOrganized() ? .organized : .unorganized
-    }
-
-    private static func fallbackImage(for item: MenuBarItem) -> NSImage? {
-        guard let pid = item.appPID else { return nil }
-        let icon = NSRunningApplication(processIdentifier: pid)?.icon
-        icon?.size = NSSize(width: 18, height: 18)
-        return icon
     }
 
     private func currentLayout() -> SavedLayout {
