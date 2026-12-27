@@ -104,8 +104,11 @@ final class LayoutModel: ObservableObject {
     /// Nil only when drawn in a snapshot test, where nothing reads the bar.
     private unowned let services: AppServices!
 
-    init(services: AppServices?) {
+    /// `entries` and `status` are only passed by snapshot tests.
+    init(services: AppServices?, entries: [MenuBarSection: [LayoutEntry]] = [:], status: Status = .loading) {
         self.services = services
+        self.entries = entries
+        self.status = status
     }
 
     func entries(in section: MenuBarSection) -> [LayoutEntry] { entries[section] ?? [] }

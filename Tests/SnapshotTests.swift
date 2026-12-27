@@ -108,4 +108,65 @@ final class SnapshotTests: XCTestCase {
                        WelcomeView(permissions: PermissionsModel(), layout: LayoutModel(services: nil), prefs: .shared, step: step) {})
         }
     }
+
+    /// The README images: the real pages, with sample items instead of someone's menu bar.
+    func testReadmeImages() throws {
+        func entries(_ symbols: [String], from first: Int) -> [LayoutEntry] {
+            symbols.enumerated().map { LayoutEntry(item: item(first + $0, $1), image: symbol($1, .white)) }
+        }
+        let layout = LayoutModel(services: nil, entries: [
+            .shown: entries(["wifi", "speaker.wave.2.fill", "battery.100", "switch.2"], from: 0),
+            .hidden: entries(["cloud.fill", "doc.on.clipboard", "key.fill", "cup.and.saucer.fill", "music.note"], from: 10),
+            .alwaysHidden: entries(["printer.fill", "externaldrive.fill"], from: 20),
+        ], status: .organized)
+        let prefs = Preferences.shared
+        try renderSettings("settings-layout", .layout, height: 940,
+                           MenuBarLayoutView(model: layout, profiles: ProfileStore(), prefs: prefs))
+        try renderSettings("settings-general", .general, height: 720, GeneralView(prefs: prefs, updater: Updater()))
+        try renderSettings("settings-shortcuts", .shortcuts, height: 480,
+                           ShortcutsView(prefs: prefs, hotKeys: HotKeyCenter(), groups: GroupStore()))
+    }
+
+    /// A page inside a copy of the settings window; `SettingsView` itself needs the running services.
+    private func renderSettings<V: View>(_ name: String, _ page: SettingsPage, height: CGFloat, _ view: V) throws {
+        let window = ActiveLookingWindow(contentRect: NSRect(x: 40, y: 40, width: 860, height: height),
+                                         styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                                         backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.title = "Barkeeper Settings"
+        window.toolbarStyle = .unified
+        window.isReleasedWhenClosed = false
+        window.level = .floating
+        let hosting = NSHostingController(rootView: NavigationSplitView {
+            List(selection: .constant(Optional(page))) {
+                ForEach(SettingsPage.sections, id: \.title) { section in
+                    Section(section.title) {
+                        ForEach(section.pages) { Label($0.title, systemImage: $0.symbol).tag($0) }
+                    }
+                }
+            }
+            .searchable(text: .constant(""), placement: .sidebar, prompt: "Search settings")
+            .navigationSplitViewColumnWidth(210)
+        } detail: {
+            ScrollView { view.padding(.horizontal, 24).padding(.vertical, 18).frame(maxWidth: 680) }
+                .scrollIndicators(.never)
+                .navigationTitle("Barkeeper Settings")
+        }
+        .environment(\.controlActiveState, .key))
+        hosting.sizingOptions = []
+        window.contentViewController = hosting
+        window.setContentSize(NSSize(width: 860, height: height))
+        window.orderFrontRegardless()
+        RunLoop.main.run(until: .now + 1)
+        defer { window.orderOut(nil) }
+        let image = try XCTUnwrap(ScreenCapture.cgImage(windowID: CGWindowID(window.windowNumber)))
+        try NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?
+            .write(to: directory.appendingPathComponent("\(name).png"))
+    }
+}
+
+/// Draws its controls as an active window does, without taking the focus from the user.
+private final class ActiveLookingWindow: NSWindow {
+    override var isKeyWindow: Bool { true }
+    override var isMainWindow: Bool { true }
 }

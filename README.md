@@ -38,6 +38,10 @@ online to check for updates, if you let it.
   ⌥Return right-clicks it.
 - **Shortcuts** for search, showing hidden items and opening each group. All of them can be changed.
 
+<p align="center">
+  <img src="docs/images/settings-shortcuts.png" width="860" alt="Barkeeper settings: Shortcuts">
+</p>
+
 ### Arrange it visually
 - **Menu Bar Layout:** drag items between sections and reorder them, and Barkeeper rearranges the
   real menu bar to match.
@@ -159,6 +163,8 @@ open build/Build/Products/Release/Barkeeper.app
   [`project.yml`](project.yml) and is not checked in. Edit `project.yml`, not the `.xcodeproj`.
 - `scripts/build.sh` builds a Debug copy into `build/`.
 - `scripts/test.sh` runs the tests, without launching the app or touching your menu bar.
+  `TEST_RUNNER_SNAPSHOT_DIR=<folder> scripts/test.sh` also draws the screens to PNG files, including the
+  README images.
 - `scripts/release.sh` builds and signs a release; `--publish` also creates the GitHub release. Bump
   `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml` first, and update the cask in
   [homebrew-tap](https://github.com/guigx7/homebrew-tap) afterwards.
