@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         services.controlItems.onClick = { [weak services] flags in services?.handleIconClick(flags) }
         services.controlItems.menuProvider = { [weak self] in self?.makeMenu() ?? NSMenu() }
         services.requestPermissions = { [weak self] in self?.showPermissions() }
+        services.openSettings = { [weak self] in self?.showSettings() }
         // Skips the state at launch, which the services already started with.
         permissionSubscription = permissions.$granted.map { $0[.accessibility] == true }.removeDuplicates().dropFirst()
             .filter { $0 }.sink { [weak services] _ in services?.accessibilityGranted() }

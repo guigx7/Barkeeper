@@ -28,8 +28,10 @@ online to check for updates, if you let it.
 
 ### Hide what you don't need
 - **Three sections:** *Shown* (always visible), *Hidden* (revealed on demand) and *Always Hidden*
-  (only with ⌥-click on the Barkeeper icon).
-- **Click the Barkeeper icon** to reveal hidden items; ⇧-click shows everything.
+  (with ⌥-click on the Barkeeper icon).
+- **Click the Barkeeper icon** to reveal hidden items.
+- **Your own clicks:** choose what ⌥-click, ⇧-click and ⌥⇧-click on the icon do. For example, ⇧-click
+  shows everything in the menu bar and ⌥-click shows hidden items below it.
 - **Automatic rehide** when you click elsewhere or once an item's menu closes.
 - The Barkeeper icon itself can never end up hidden.
 

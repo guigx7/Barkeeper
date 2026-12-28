@@ -17,8 +17,9 @@ final class ItemActivator {
     }
 
     /// Opens the item's real menu without touching the pointer when possible: reveal its section
-    /// (dividers shrink), press it through Accessibility, rehide once the menu closes. Falls back to
-    /// moving the item with ⌘-drag only when it does not fit on screen even when revealed.
+    /// (dividers shrink), press it through Accessibility, rehide once the menu closes. An item that
+    /// can't be pressed gets one click where it is. Moving the item with ⌘-drag is only for items that
+    /// don't fit on screen even when revealed.
     ///
     /// A right click has no Accessibility equivalent, so it is always a synthetic click.
     func activate(_ item: MenuBarItem, button: MouseButton = .left, in snapshot: MenuBarSnapshot) async {
@@ -29,10 +30,8 @@ final class ItemActivator {
         if snapshot.section(of: item) == .shown, let frame = await waitUntilVisible(item, on: snapshot.display) {
             // Already on the bar: nothing to reveal or cover.
             let before = Set(WindowServer.onScreenWindows().map(\.windowID))
-            if await !open(item, button: button, frame: frame, in: snapshot) {
-                click(at: CGPoint(x: frame.midX, y: frame.midY), button: button)
-            }
-            await waitForMenuToClose(of: item, ignoring: before)
+            let owner = await open(item, button: button, frame: frame, in: snapshot)
+            await waitForMenuToClose(of: item, owner: owner, ignoring: before)
             return
         }
 
@@ -48,30 +47,35 @@ final class ItemActivator {
         if let frame = await waitUntilVisible(item, on: snapshot.display) {
             uncover(item, displays: displays, active: snapshot.display)
             let before = Set(WindowServer.onScreenWindows().map(\.windowID))
-            if await open(item, button: button, frame: frame, in: snapshot) {
-                Log.menuBar.info("Opened \(item.identity.description, privacy: .public) in place in \(started.duration(to: .now), privacy: .public)")
-                await waitForMenuToClose(of: item, ignoring: before)
-                hider.apply(previous)
-                // Let the dividers collapse before lifting the still image.
-                try? await Task.sleep(for: .milliseconds(120))
-                return
-            }
-            Log.menuBar.notice("AXPress failed for \(item.identity.description, privacy: .public); moving it instead")
+            let owner = await open(item, button: button, frame: frame, in: snapshot)
+            Log.menuBar.info("Opened \(item.identity.description, privacy: .public) in place in \(started.duration(to: .now), privacy: .public)")
+            await waitForMenuToClose(of: item, owner: owner, ignoring: before)
+            hider.apply(previous)
+            // Let the dividers collapse before lifting the still image.
+            try? await Task.sleep(for: .milliseconds(120))
+            return
         }
+        Log.menuBar.notice("\(item.identity.description, privacy: .public) does not fit on screen; moving it")
         hider.apply(previous)
         cover.close()
         try? await Task.sleep(for: .milliseconds(100))
         await activateByMoving(item, button: button, in: snapshot)
     }
 
-    /// Opens an item that is on screen. False if Accessibility could not press it.
-    private func open(_ item: MenuBarItem, button: MouseButton, frame: CGRect, in snapshot: MenuBarSnapshot) async -> Bool {
+    /// Opens an item that is on screen: pressed through Accessibility, or clicked if that fails.
+    /// Returns the app that owns it.
+    private func open(_ item: MenuBarItem, button: MouseButton, frame: CGRect, in snapshot: MenuBarSnapshot) async -> pid_t {
+        let pid = item.appPID ?? item.windowOwnerPID
         if button == .right {
             click(at: CGPoint(x: frame.midX, y: frame.midY), button: .right)
-            return true
+            return pid
         }
         let (index, count) = position(of: item, in: snapshot)
-        return await AX.pressMenuBarItem(pid: item.appPID ?? item.windowOwnerPID, frame: frame, index: index, count: count)
+        let others = NSWorkspace.shared.runningApplications.map(\.processIdentifier)
+        if let owner = await AX.pressMenuBarItem(pid: pid, frame: frame, index: index, count: count, others: others) { return owner }
+        Log.menuBar.notice("AXPress failed for \(item.identity.description, privacy: .public); clicking it")
+        click(at: CGPoint(x: frame.midX, y: frame.midY), button: .left)
+        return pid
     }
 
     /// Opens the cover over the clicked item and over Barkeeper's own shown items (the capture
@@ -145,12 +149,10 @@ final class ItemActivator {
         }
 
         let before = Set(WindowServer.onScreenWindows().map(\.windowID))
-        if await !open(item, button: button, frame: frame, in: snapshot) {
-            click(at: CGPoint(x: frame.midX, y: frame.midY), button: button)
-        }
+        let owner = await open(item, button: button, frame: frame, in: snapshot)
         Log.menuBar.info("Activated \(item.identity.description, privacy: .public) in \(started.duration(to: .now), privacy: .public)")
 
-        await waitForMenuToClose(of: item, ignoring: before)
+        await waitForMenuToClose(of: item, owner: owner, ignoring: before)
 
         let refreshed = await mover.perform([Mover.Move(item: item, destination: back)], on: display)
         if !refreshed.isEmpty {
@@ -170,8 +172,8 @@ final class ItemActivator {
 
     /// Waits for the menu/popover the click opened (a new non-normal window of the item's app or of
     /// the menu bar host) to appear and then disappear. Items without a menu return after a short wait.
-    private func waitForMenuToClose(of item: MenuBarItem, ignoring before: Set<CGWindowID>) async {
-        let owners = Set([item.appPID, item.windowOwnerPID].compactMap { $0 })
+    private func waitForMenuToClose(of item: MenuBarItem, owner: pid_t, ignoring before: Set<CGWindowID>) async {
+        let owners = Set([owner, item.windowOwnerPID])
         func menuWindows() -> Set<CGWindowID> {
             // Menus live above normal windows; popovers may sit at status level but are taller than the bar.
             Set(WindowServer.onScreenWindows().filter { w in

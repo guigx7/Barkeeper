@@ -1,4 +1,5 @@
 import AppKit
+import os
 
 /// Enumerates menu bar items per display.
 ///
@@ -67,10 +68,10 @@ enum ItemScanner {
             snapshots.append(MenuBarSnapshot(display: display, isActive: true, items: activeItems))
         }
 
-        // Other displays mirror the same items in the same order; borrow identities by position + width.
+        // Other displays show mostly the same items; borrow their identities.
         for display in displays where display.id != activeID {
             let sorted = (byDisplay[display.id] ?? []).sorted { $0.frame.minX < $1.frame.minX }
-            let items = mirror(sorted, display: display, reference: activeItems, appsByPID: appsByPID, unmatched: &unmatched)
+            let items = mirror(sorted, display: display, reference: activeItems, appsByPID: appsByPID)
             snapshots.append(MenuBarSnapshot(display: display, isActive: false, items: items))
         }
 
@@ -116,55 +117,104 @@ enum ItemScanner {
 
     // MARK: - Resolution
 
-    private nonisolated static func resolve(_ windows: [WindowInfo], display: DisplayInfo, axItems: [AXItem],
-                                            appsByPID: [pid_t: AppRef]) -> [MenuBarItem] {
-        var ignored = 0
-        return resolve(windows, display: display, axItems: axItems, appsByPID: appsByPID, unmatched: &ignored)
+    /// Owners found by past scans, by window. An item keeps its window while it exists, so an app that
+    /// is late to report where its item moved to is still recognized.
+    private struct Owner {
+        let app: AppRef
+        let identifier: String?
+        let label: String?
+    }
+
+    private static let owners = OSAllocatedUnfairLock(initialState: [CGWindowID: Owner]())
+
+    private nonisolated static func remember(_ found: [CGWindowID: Owner], existing: Set<CGWindowID>) {
+        owners.withLock { known in
+            known = known.filter { existing.contains($0.key) }.merging(found) { _, new in new }
+        }
     }
 
     private nonisolated static func resolve(_ windows: [WindowInfo], display: DisplayInfo, axItems: [AXItem],
                                             appsByPID: [pid_t: AppRef], unmatched: inout Int) -> [MenuBarItem] {
+        let known = owners.withLock { $0 }
+        var found: [CGWindowID: Owner] = [:]
         var missing = 0
-        defer { unmatched = missing }
-        var indexPerApp: [String: Int] = [:]
-        return windows.map { w in
-            let ax = axItems
-                .filter { abs($0.frame.midX - w.frame.midX) < max(4, w.frame.width / 2) && abs($0.frame.midY - w.frame.midY) < 8 }
+        let resolved: [(WindowInfo, Owner?)] = windows.map { w in
+            let ax = axItems.filter { matches($0, w) }
                 .min { abs($0.frame.midX - w.frame.midX) < abs($1.frame.midX - w.frame.midX) }
-            if ax == nil { missing += 1 }
+            if let ax {
+                let owner = Owner(app: ax.app, identifier: ax.identifier, label: ax.label)
+                found[w.windowID] = owner
+                return (w, owner)
+            }
+            if let owner = known[w.windowID], appsByPID[owner.app.pid] != nil { return (w, owner) }
+            missing += 1
+            // On the bars of other displays the title is the owning app's bundle ID.
+            let app = w.title.flatMap(looksLikeBundleID).flatMap { id in appsByPID.values.first { $0.bundleID == id } }
+            return (w, app.map { Owner(app: $0, identifier: nil, label: nil) })
+        }
+        unmatched = missing
+        // While the bar is moving a frame can match its neighbour's; only a complete match is kept.
+        if missing == 0, found.count == windows.count { remember(found, existing: Set(allItemIDs())) }
+
+        let siblings = Dictionary(grouping: resolved.compactMap { $0.1?.app.pid }, by: { $0 }).mapValues(\.count)
+        var indexPerApp: [String: Int] = [:]
+        return resolved.map { w, owner in
             let windowOwner = appsByPID[w.ownerPID]
-            let app = ax?.app ?? windowOwner
+            let app = owner?.app ?? windowOwner
             let title = w.title?.isEmpty == false ? w.title : nil
-            let namespace = ax?.app.bundleID ?? (title.flatMap(looksLikeBundleID) ?? app?.bundleID ?? w.ownerName)
+            let namespace = owner?.app.bundleID ?? title.flatMap(looksLikeBundleID) ?? app?.bundleID ?? w.ownerName
             let index = indexPerApp[namespace, default: 0]
             indexPerApp[namespace] = index + 1
-            let name = ax?.identifier
+            let name = owner?.identifier
                 ?? title.flatMap { looksLikeBundleID($0) == nil ? $0 : nil }
                 ?? "#\(index)"
-            let displayName = ax?.label.flatMap { $0.count > 1 ? $0 : nil } ?? app?.name ?? namespace
+            let appName = app.map { NSRunningApplication(processIdentifier: $0.pid).map(ItemNaming.appName) ?? $0.name }
+            let shown = ItemNaming.name(label: owner?.label, appName: appName ?? namespace,
+                                        isControlCenter: namespace == "com.apple.controlcenter",
+                                        siblings: owner.flatMap { siblings[$0.app.pid] } ?? 1)
             return MenuBarItem(identity: ItemIdentity(namespace: namespace, name: name), windowID: w.windowID,
-                               appPID: ax?.app.pid ?? (windowOwner?.bundleID == "com.apple.controlcenter" ? nil : w.ownerPID),
+                               appPID: owner?.app.pid ?? (windowOwner?.bundleID == "com.apple.controlcenter" ? nil : w.ownerPID),
                                windowOwnerPID: w.ownerPID, displayID: display.id, frame: w.frame,
-                               displayName: displayName, isOnScreen: w.frame.maxX > display.bounds.minX)
+                               displayName: shown.title, isOnScreen: w.frame.maxX > display.bounds.minX, aliases: shown.aliases)
         }
     }
 
+    private nonisolated static func allItemIDs() -> [CGWindowID] { itemWindows().map(\.windowID) }
+
+    /// Same place and about the same size: a stale frame can land on another item, but rarely on one
+    /// of its width. Control Center's elements are up to 16 pt narrower than their windows.
+    private nonisolated static func matches(_ ax: AXItem, _ window: WindowInfo) -> Bool {
+        abs(ax.frame.midX - window.frame.midX) < max(4, min(window.frame.width, 60) / 2)
+            && abs(ax.frame.midY - window.frame.midY) < 8 && abs(ax.frame.width - window.frame.width) <= 20
+    }
+
     private nonisolated static func mirror(_ windows: [WindowInfo], display: DisplayInfo, reference: [MenuBarItem],
-                                           appsByPID: [pid_t: AppRef], unmatched: inout Int) -> [MenuBarItem] {
-        let aligned = windows.count == reference.count
-            && zip(windows, reference).allSatisfy { abs($0.frame.width - $1.frame.width) < 2 }
-        if !aligned && !reference.isEmpty {
-            unmatched += 1
-            Log.menuBar.notice("Display \(display.id) does not mirror the active bar (\(windows.count) vs \(reference.count)); identities by title")
+                                           appsByPID: [pid_t: AppRef]) -> [MenuBarItem] {
+        let pairs = mirrorPairs(windows.map { ($0.title, $0.frame.width) }, reference: reference)
+        var ignored = 0
+        let byTitle = resolve(windows, display: display, axItems: [], appsByPID: appsByPID, unmatched: &ignored)
+        return zip(windows, zip(pairs, byTitle)).map { w, found in
+            guard let ref = found.0 else { return found.1 }
+            return MenuBarItem(identity: ref.identity, windowID: w.windowID, appPID: ref.appPID, windowOwnerPID: w.ownerPID,
+                               displayID: display.id, frame: w.frame, displayName: ref.displayName,
+                               isOnScreen: w.frame.maxX > display.bounds.minX, aliases: ref.aliases)
         }
-        if aligned {
-            return zip(windows, reference).map { w, ref in
-                MenuBarItem(identity: ref.identity, windowID: w.windowID, appPID: ref.appPID, windowOwnerPID: w.ownerPID,
-                            displayID: display.id, frame: w.frame, displayName: ref.displayName,
-                            isOnScreen: w.frame.maxX > display.bounds.minX)
-            }
+    }
+
+    /// The active bar's item for each window of another display's bar. The bars are not identical:
+    /// Live Activities only exist on the active one, and Control Center's temporary modules can sit
+    /// elsewhere. On macOS 26 these windows are titled with the app's bundle ID, or nothing for
+    /// Control Center's.
+    nonisolated static func mirrorPairs(_ windows: [(title: String?, width: CGFloat)], reference: [MenuBarItem]) -> [MenuBarItem?] {
+        var left = reference
+        return windows.map { title, width in
+            let bundleID = title.flatMap(looksLikeBundleID)
+            guard let index = left.firstIndex(where: { ref in
+                abs(ref.frame.width - width) < 2 && (bundleID == nil || ref.identity.namespace == bundleID)
+                    && (title?.isEmpty != true || ref.identity.namespace == "com.apple.controlcenter")
+            }) else { return nil }
+            return left.remove(at: index)
         }
-        return resolve(windows, display: display, axItems: [], appsByPID: appsByPID)
     }
 
     /// Returns the string if it looks like a reverse-DNS bundle identifier.

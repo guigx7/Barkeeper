@@ -25,17 +25,6 @@ final class Hider {
         // Screen changes are handled by BarWatcher, which re-applies the state once moves are done.
     }
 
-    /// Plain click toggles Hidden; ⌥-click reveals per preference; ⇧-click reveals everything if enabled.
-    func handleClick(modifiers: NSEvent.ModifierFlags) {
-        if modifiers.contains(.shift), prefs.shiftClickShowsAll {
-            toggle(.revealedAll)
-        } else if modifiers.contains(.option) {
-            toggle(.revealedAll)
-        } else {
-            toggle(.revealedHidden)
-        }
-    }
-
     func toggle(_ target: State) {
         apply(state == .hidden ? target : .hidden)
     }

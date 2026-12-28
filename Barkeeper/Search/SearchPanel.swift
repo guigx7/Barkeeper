@@ -119,7 +119,7 @@ final class SearchModel: ObservableObject {
     }
 
     private func update() {
-        results = ItemSearch.rank(query, in: entries) { [$0.item.displayName, $0.appName ?? ""] }
+        results = ItemSearch.rank(query, in: entries) { [$0.item.displayName, $0.appName ?? ""] + $0.item.aliases }
         selection = 0
     }
 }

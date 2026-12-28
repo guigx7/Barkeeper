@@ -24,6 +24,13 @@ struct MenuBarItem: Identifiable, Hashable, Sendable {
     /// Human readable name for UI and logs.
     let displayName: String
     let isOnScreen: Bool
+    /// Other texts that find the item in the search.
+    var aliases: [String] = []
+
+    func at(_ frame: CGRect, isOnScreen: Bool) -> MenuBarItem {
+        MenuBarItem(identity: identity, windowID: windowID, appPID: appPID, windowOwnerPID: windowOwnerPID,
+                    displayID: displayID, frame: frame, displayName: displayName, isOnScreen: isOnScreen, aliases: aliases)
+    }
 
     var isBarkeeper: Bool { identity.namespace == Bundle.main.bundleIdentifier }
 

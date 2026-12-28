@@ -45,7 +45,10 @@ enum AX {
     /// `index`/`count`: position of the item among the same app's items, left → right. Used when the
     /// AX frames are stale (macOS 26 does not refresh them when a divider resizes), since the order
     /// is still right.
-    static func pressMenuBarItem(pid: pid_t, frame: CGRect, index: Int, count: Int) async -> Bool {
+    ///
+    /// `others`: apps to look into when `pid` has no item there. Returns the app whose item was
+    /// pressed, or nil.
+    static func pressMenuBarItem(pid: pid_t, frame: CGRect, index: Int, count: Int, others: [pid_t]) async -> pid_t? {
         await Task.detached(priority: .userInitiated) {
             var all: [AXUIElement] = []
             var chosen: (AXUIElement, CGFloat)?
@@ -67,18 +70,31 @@ enum AX {
                 let sorted = all.sorted { (AX.frame($0)?.minX ?? 0) < (AX.frame($1)?.minX ?? 0) }
                 chosen = (sorted[index], 0)
             }
+            var owner = pid
+            if chosen == nil {
+                for other in others where other != pid {
+                    guard let element = extrasMenuBarItems(pid: other).first(where: { el in
+                        guard let f = AX.frame(el) else { return false }
+                        return abs(f.midY - frame.midY) < 12 && abs(f.midX - frame.midX) < 8 && abs(f.width - frame.width) <= 20
+                    }) else { continue }
+                    Log.platform.notice("AX press: item belongs to pid \(other), not \(pid)")
+                    chosen = (element, 0)
+                    owner = other
+                    break
+                }
+            }
             guard let (element, _) = chosen else {
                 let frames = all.compactMap { AX.frame($0) }.map { NSStringFromRect($0) }.joined(separator: " ")
                 Log.platform.notice("AX press: no element near \(NSStringFromRect(frame), privacy: .public) for pid \(pid); AX frames: \(frames, privacy: .public)")
-                return false
+                return nil
             }
             for action in [kAXPressAction, "AXShowMenu"] {
                 let result = AXUIElementPerformAction(element, action as CFString)
-                Log.platform.info("AX press \(action, privacy: .public) on pid \(pid): \(result.rawValue)")
+                Log.platform.info("AX press \(action, privacy: .public) on pid \(owner): \(result.rawValue)")
                 // A timeout means the app is busy running the menu it just opened.
-                if result == .success || result == .cannotComplete { return true }
+                if result == .success || result == .cannotComplete { return owner }
             }
-            return false
+            return nil
         }.value
     }
 }

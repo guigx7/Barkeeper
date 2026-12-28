@@ -26,21 +26,17 @@ struct GeneralView: View {
             SettingsCard(title: "Hiding") {
                 SettingsRow(label: "Automatically rehide",
                             detail: "Hide revealed items again when you click outside the menu bar.",
-                            symbol: "eye.slash") {
+                            symbol: "eye.slash", showsDivider: false) {
                     Toggle("", isOn: $prefs.autoRehide).labelsHidden().toggleStyle(.switch)
                 }
-                SettingsRow(label: "Shift-click the icon to show all items",
-                            detail: "Reveals Hidden and Always Hidden items, as long as they fit.",
-                            symbol: "shift") {
-                    Toggle("", isOn: $prefs.shiftClickShowsAll).labelsHidden().toggleStyle(.switch)
-                }
-                SettingsRow(label: "Option-click the icon shows", symbol: "option", showsDivider: false) {
-                    Picker("", selection: $prefs.optionClickItems) {
-                        Text("All Hidden").tag(Preferences.OptionClickItems.allHidden)
-                        Text("Always Hidden").tag(Preferences.OptionClickItems.alwaysHidden)
-                    }
-                    .labelsHidden()
-                    .fixedSize()
+            }
+
+            SettingsCard(title: "Clicks on the Barkeeper icon",
+                         footnote: "Automatic follows the Barkeeper Bar page, like a plain click. In the menu bar, Always Hidden items appear together with the Hidden ones.") {
+                ForEach(IconClick.Modifier.allCases) { modifier in
+                    IconClickRow(modifier: modifier, click: Binding(
+                        get: { prefs.iconClicks[modifier] ?? modifier.standard },
+                        set: { prefs.iconClicks[modifier] = $0 }))
                 }
             }
 
@@ -62,5 +58,30 @@ struct GeneralView: View {
             }
         }
         .onAppear { loginItem.refresh() }
+    }
+}
+
+/// What one kind of click on the Barkeeper icon shows, and where.
+private struct IconClickRow: View {
+    let modifier: IconClick.Modifier
+    @Binding var click: IconClick
+
+    var body: some View {
+        SettingsRow(label: modifier.title, symbol: modifier.symbol, showsDivider: false) {
+            Picker("", selection: $click.action) {
+                ForEach(IconClick.Action.allCases) { action in
+                    if action == .search { Divider() }
+                    Text(L(action.title)).tag(action)
+                }
+            }
+            .labelsHidden()
+            .frame(width: 170)
+            Picker("", selection: $click.place) {
+                ForEach(IconClick.Place.allCases) { Text(L($0.title)).tag($0) }
+            }
+            .labelsHidden()
+            .frame(width: 170)
+            .disabled(!click.action.showsItems)
+        }
     }
 }

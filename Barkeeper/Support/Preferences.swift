@@ -84,12 +84,10 @@ final class Preferences: ObservableObject {
         shortcuts = next
     }
 
-    enum OptionClickItems: String, CaseIterable, Sendable {
-        case allHidden, alwaysHidden
+    /// What a click on the Barkeeper icon does with keys held.
+    @Published var iconClicks: [IconClick.Modifier: IconClick] {
+        didSet { for (m, c) in iconClicks { defaults.set(c.rawValue, forKey: m.key) } }
     }
-
-    @Published var shiftClickShowsAll: Bool { didSet { defaults.set(shiftClickShowsAll, forKey: Keys.shiftClickShowsAll) } }
-    @Published var optionClickItems: OptionClickItems { didSet { defaults.set(optionClickItems.rawValue, forKey: Keys.optionClickItems) } }
     @Published var autoRehide: Bool { didSet { defaults.set(autoRehide, forKey: Keys.autoRehide) } }
     @Published var useBarkeeperBar: Bool { didSet { defaults.set(useBarkeeperBar, forKey: Keys.useBarkeeperBar) } }
     @Published var barOnlyOnNotch: Bool { didSet { defaults.set(barOnlyOnNotch, forKey: Keys.barOnlyOnNotch) } }
@@ -104,8 +102,6 @@ final class Preferences: ObservableObject {
     @Published var iconSymbol: String { didSet { defaults.set(iconSymbol, forKey: Keys.iconSymbol) } }
 
     private enum Keys {
-        static let shiftClickShowsAll = "shiftClickShowsAll"
-        static let optionClickItems = "optionClickItems"
         static let autoRehide = "autoRehide"
         static let useBarkeeperBar = "useBarkeeperBar"
         static let barOnlyOnNotch = "barOnlyOnNotch"
@@ -123,16 +119,15 @@ final class Preferences: ObservableObject {
 
     /// Every current key, for backups.
     nonisolated static var allKeys: [String] {
-        [Keys.shiftClickShowsAll, Keys.optionClickItems, Keys.autoRehide, Keys.useBarkeeperBar, Keys.barOnlyOnNotch,
+        [IconClick.legacyShiftKey, IconClick.legacyOptionKey, Keys.autoRehide, Keys.useBarkeeperBar, Keys.barOnlyOnNotch,
          Keys.showItemsToRight, Keys.revealOnHover, Keys.hoverDelay, Keys.iconSymbol, Keys.shortcuts, Keys.autoOrganize,
          Keys.watchedItems] + ScrollDirection.allCases.map(\.key) + ClickButton.allCases.map(\.key)
+            + IconClick.Modifier.allCases.map(\.key)
     }
 
     private init() {
         Self.migrateLegacyToggles(defaults)
         defaults.register(defaults: [
-            Keys.shiftClickShowsAll: false,
-            Keys.optionClickItems: OptionClickItems.alwaysHidden.rawValue,
             Keys.autoRehide: true,
             Keys.useBarkeeperBar: false,
             Keys.barOnlyOnNotch: false,
@@ -141,8 +136,7 @@ final class Preferences: ObservableObject {
             Keys.hoverDelay: 0.2,
             Keys.iconSymbol: "custom.bee",
         ])
-        shiftClickShowsAll = defaults.bool(forKey: Keys.shiftClickShowsAll)
-        optionClickItems = OptionClickItems(rawValue: defaults.string(forKey: Keys.optionClickItems) ?? "") ?? .alwaysHidden
+        iconClicks = IconClick.load(from: defaults)
         autoRehide = defaults.bool(forKey: Keys.autoRehide)
         useBarkeeperBar = defaults.bool(forKey: Keys.useBarkeeperBar)
         barOnlyOnNotch = defaults.bool(forKey: Keys.barOnlyOnNotch)

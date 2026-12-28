@@ -138,9 +138,7 @@ final class AppServices {
             if infos.count == cached.items.count {
                 let items = cached.items.map { item -> MenuBarItem in
                     let frame = infos[item.windowID]?.frame ?? item.frame
-                    return MenuBarItem(identity: item.identity, windowID: item.windowID, appPID: item.appPID,
-                                       windowOwnerPID: item.windowOwnerPID, displayID: item.displayID, frame: frame,
-                                       displayName: item.displayName, isOnScreen: frame.maxX > cached.display.bounds.minX)
+                    return item.at(frame, isOnScreen: frame.maxX > cached.display.bounds.minX)
                 }.sorted { $0.frame.minX < $1.frame.minX }
                 Task { _ = await self.activeSnapshot() } // refresh the cache in the background
                 return MenuBarSnapshot(display: cached.display, isActive: true, items: items)
@@ -203,7 +201,7 @@ final class AppServices {
         switch action {
         case .search: toggleSearch()
         case .toggleHidden: handleIconClick([], keyboard: true)
-        case .showAlwaysHidden: handleIconClick(.option, keyboard: true)
+        case .showAlwaysHidden: show(.alwaysHidden, at: .automatic, keyboard: true)
         case .openGroup(let id):
             guard !mover.isMoving, !activator.isBusy, let group = groups.group(id: id) else { return }
             Task { await openGroup(group, anchorWindowID: groups.windowID(of: group), hover: false, keyboard: true) }
@@ -232,7 +230,7 @@ final class AppServices {
         let order: [MenuBarSection] = [.hidden, .alwaysHidden, .shown]
         let entries = items.map { item in
             SearchPanel.Entry(item: item, image: images[item.windowID],
-                              appName: item.appPID.flatMap { NSRunningApplication(processIdentifier: $0)?.localizedName },
+                              appName: item.appPID.flatMap { NSRunningApplication(processIdentifier: $0) }.map(ItemNaming.appName),
                               section: snapshot.section(of: item))
         }
         searchPanel.onSelect = { [weak self] item, button in
@@ -256,35 +254,59 @@ final class AppServices {
 
     // MARK: - Barkeeper icon
 
-    /// Click on the Barkeeper icon: reveal on the bar, or open the Barkeeper Bar when enabled.
+    /// Click on the Barkeeper icon: runs what the user chose for the keys held.
     func handleIconClick(_ flags: NSEvent.ModifierFlags, keyboard: Bool = false) {
+        let click = IconClick.Modifier(flags).map { prefs.iconClicks[$0] ?? $0.standard } ?? .plain
+        switch click.action {
+        case .nothing: break
+        case .search: toggleSearch()
+        case .settings: openSettings?()
+        case .hidden: show(.hidden, at: click.place, keyboard: keyboard)
+        case .alwaysHidden: show(.alwaysHidden, at: click.place, keyboard: keyboard)
+        case .all: show(.all, at: click.place, keyboard: keyboard)
+        }
+    }
+
+    /// Opens the settings window; set by the app delegate.
+    var openSettings: (() -> Void)?
+
+    enum HiddenItems {
+        case hidden, alwaysHidden, all
+
+        var sections: [MenuBarSection] {
+            switch self {
+            case .hidden: [.hidden]
+            case .alwaysHidden: [.alwaysHidden]
+            case .all: [.hidden, .alwaysHidden]
+            }
+        }
+        /// On the real bar, Always Hidden can't be shown without Hidden.
+        var revealed: Hider.State { self == .hidden ? .revealedHidden : .revealedAll }
+    }
+
+    /// Shows hidden items, or hides them again if any are showing.
+    private func show(_ items: HiddenItems, at place: IconClick.Place, keyboard: Bool = false) {
         // Items are being moved: the dividers belong to that session until it ends. A click can't
         // land while an item's menu is open, but a shortcut can.
         guard !mover.isMoving, !(keyboard && activator.isBusy) else { return }
         if barPanel.isVisible {
             barPanel.close(animated: true)
-            return
+        } else if hider.state != .hidden {
+            hider.apply(.hidden)
+        } else if place == .menuBar || (place == .automatic && !prefs.useBarkeeperBar) {
+            hider.apply(items.revealed)
+        } else {
+            Task { await openBar(items, place: place, keyboard: keyboard) }
         }
-        guard prefs.useBarkeeperBar else {
-            hider.handleClick(modifiers: flags)
-            return
-        }
-        if flags.contains(.shift), prefs.shiftClickShowsAll {
-            hider.handleClick(modifiers: flags) // "show all" expands the real bar
-            return
-        }
-        let sections: [MenuBarSection] = flags.contains(.option)
-            ? (prefs.optionClickItems == .allHidden ? [.hidden, .alwaysHidden] : [.alwaysHidden])
-            : [.hidden]
-        Task { await openBar(sections, keyboard: keyboard) }
     }
 
-    private func openBar(_ sections: [MenuBarSection], keyboard: Bool) async {
+    private func openBar(_ hidden: HiddenItems, place: IconClick.Place, keyboard: Bool) async {
         guard let snapshot = await quickSnapshot(), let main = snapshot.controlItem(.main) else { return }
-        if prefs.barOnlyOnNotch && !snapshot.display.hasNotch {
-            hider.handleClick(modifiers: sections.contains(.alwaysHidden) ? .option : [])
+        if place == .automatic, prefs.barOnlyOnNotch, !snapshot.display.hasNotch {
+            hider.toggle(hidden.revealed)
             return
         }
+        let sections = hidden.sections
         let members = groups.allMembers
         let items = snapshot.items.filter { item in
             !item.isBarkeeper && !members.contains(item.identity)
