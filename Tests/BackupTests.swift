@@ -27,6 +27,14 @@ final class BackupTests: XCTestCase {
         XCTAssertNil(to.object(forKey: "unrelated"))
     }
 
+    func testKeepsKeepAwakeChoices() throws {
+        from.set("sky", forKey: "awakeTint")
+        from.set(false, forKey: "awakeKeepsDisplayOn")
+        try Backup.restore(Backup.data(from: from), to: to)
+        XCTAssertEqual(to.string(forKey: "awakeTint"), "sky")
+        XCTAssertEqual(to.object(forKey: "awakeKeepsDisplayOn") as? Bool, false)
+    }
+
     func testRefusesOtherFilesWithoutChangingAnything() throws {
         to.set(0.7, forKey: "hoverDelay")
         let other = try PropertyListSerialization.data(fromPropertyList: ["hoverDelay": 0.1], format: .xml, options: 0)

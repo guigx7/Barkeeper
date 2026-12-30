@@ -53,7 +53,8 @@ final class AppServices {
             return !self.activator.isBusy && !self.mover.isMoving
         }
         triggers.start()
-        prefs.$iconSymbol.dropFirst().sink { [weak self] symbol in self?.controlItems.setIcon(symbol) }
+        prefs.$iconSymbol.combineLatest(prefs.$awakeTint, keepAwake.$session.map { $0 != nil }.removeDuplicates()).dropFirst()
+            .sink { [weak self] symbol, tint, awake in self?.controlItems.setIcon(symbol, tint: awake ? tint.color : nil) }
             .store(in: &subscriptions)
         hotKeys.perform = { [weak self] action in self?.handleShortcut(action) }
         prefs.$shortcuts.combineLatest(groups.$groups).sink { [weak self] shortcuts, groups in

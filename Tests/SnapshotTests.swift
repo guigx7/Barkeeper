@@ -99,6 +99,25 @@ final class SnapshotTests: XCTestCase {
         }
     }
 
+    func testIconPanel() throws {
+        Bundle.swapStrings()
+        defer { Bundle.swapStrings() }
+        let awake = KeepAwake(power: FakePower(), prefs: .shared)
+        defer { awake.stop() }
+        for active in [false, true] {
+            if active { awake.start(.minutes(60)) }
+            for dark in [true, false] {
+                let name = "icon-panel-\(active ? "on" : "off")-\(dark ? "dark" : "light")"
+                try renderOnScreen(name, width: 320, height: 420, dark: dark,
+                                   IconPanelView(profiles: ProfileStore(), awake: awake, prefs: .shared, actions: IconPanelActions())
+                                       .frame(maxHeight: .infinity, alignment: .top))
+            }
+        }
+        for dark in [true, false] {
+            try render("keep-awake-\(dark ? "dark" : "light")", width: 640, dark: dark, KeepAwakeView(prefs: .shared).padding(20))
+        }
+    }
+
     /// The welcome tour without services: only the steps that don't read the menu bar.
     func testWelcome() throws {
         Bundle.swapStrings()

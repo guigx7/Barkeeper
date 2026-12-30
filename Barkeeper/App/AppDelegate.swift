@@ -98,7 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                              ("Show Item Images (Debug)", closing { [weak self] in self?.showDebugItems() })]
         }
         iconPanel.toggle(anchor: Displays.appKitRect(frame), screen: screen,
-                         content: IconPanelView(profiles: services.profiles, actions: actions))
+                         content: IconPanelView(profiles: services.profiles, awake: services.keepAwake, prefs: services.prefs, actions: actions))
     }
 
     @objc func logMenuBarItems() {

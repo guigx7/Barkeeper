@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, appearance, layout, bar, gestures, shortcuts, about
+    case general, appearance, layout, bar, gestures, shortcuts, awake, about
     var id: String { rawValue }
 
     var title: String {
@@ -12,6 +12,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .bar: "Barkeeper Bar"
         case .gestures: "Gestures"
         case .shortcuts: "Shortcuts"
+        case .awake: "Keep Awake"
         case .about: "About"
         }
     }
@@ -24,6 +25,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .bar: "rectangle.topthird.inset.filled"
         case .gestures: "cursorarrow.motionlines"
         case .shortcuts: "keyboard"
+        case .awake: "cup.and.saucer"
         case .about: "info.circle"
         }
     }
@@ -38,6 +40,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
                          "show desktop", "right click", "middle click", "actions", "delay"]
         case .shortcuts: ["keyboard", "hotkey", "keys", "search", "group"]
         case .layout: ["items", "hidden", "always hidden", "shown", "drag", "spacer", "group", "organize", "profile", "focus", "display", "automatic"]
+        case .awake: ["sleep", "awake", "screen", "display", "lid", "battery", "color", "timer"]
         case .about: ["version", "website", "support", "feedback", "logs", "debug", "quit"]
         }
     }
@@ -51,6 +54,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 
     static let sections: [(title: String, pages: [SettingsPage])] = [
         ("Settings", [.general, .appearance, .layout, .bar, .gestures, .shortcuts]),
+        ("Tools", [.awake]),
         ("App", [.about]),
     ]
 }
@@ -99,6 +103,7 @@ struct SettingsView: View {
                     case .gestures: GesturesView(prefs: prefs)
                     case .shortcuts: ShortcutsView(prefs: prefs, hotKeys: AppServices.shared.hotKeys, groups: AppServices.shared.groups)
                     case .layout: MenuBarLayoutView(model: layout, profiles: AppServices.shared.profiles, prefs: prefs)
+                    case .awake: KeepAwakeView(prefs: prefs)
                     case .about: AboutView()
                     }
                 }

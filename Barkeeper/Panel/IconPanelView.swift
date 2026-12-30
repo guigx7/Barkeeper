@@ -1,15 +1,17 @@
 import SwiftUI
 
 enum IconPanelTab: String, CaseIterable, Identifiable {
-    case bar
+    case awake, bar
     var id: String { rawValue }
     var title: String {
         switch self {
+        case .awake: "Awake"
         case .bar: "Menu Bar"
         }
     }
     var symbol: String {
         switch self {
+        case .awake: "cup.and.saucer"
         case .bar: "menubar.rectangle"
         }
     }
@@ -27,15 +29,18 @@ struct IconPanelActions {
 }
 
 struct IconPanelView: View {
-    @ObservedObject var profiles: ProfileStore
+    let profiles: ProfileStore
+    let awake: KeepAwake
+    let prefs: Preferences
     let actions: IconPanelActions
-    @State var tab: IconPanelTab = .bar
+    @State var tab: IconPanelTab = .awake
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
-            if IconPanelTab.allCases.count > 1 { tabs }
+            tabs
             switch tab {
+            case .awake: AwakeTab(awake: awake, prefs: prefs)
             case .bar: BarTab(profiles: profiles)
             }
             footer

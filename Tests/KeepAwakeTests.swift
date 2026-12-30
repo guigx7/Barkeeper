@@ -87,3 +87,24 @@ final class KeepAwakeTests: XCTestCase {
         XCTAssertNotNil(awake.message)
     }
 }
+
+@MainActor
+final class AwakeTintTests: XCTestCase {
+    func testTintedIconKeepsItsSizeAndColor() throws {
+        let plain = try XCTUnwrap(ControlItems.iconImage("custom.bee", tint: nil))
+        XCTAssertTrue(plain.isTemplate)
+        let tinted = try XCTUnwrap(ControlItems.iconImage("custom.bee", tint: AwakeTint.honey.color))
+        XCTAssertFalse(tinted.isTemplate)
+        XCTAssertEqual(tinted.size, plain.size)
+        let bitmap = try XCTUnwrap(tinted.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
+        let opaque = (0..<bitmap.pixelsWide).flatMap { x in (0..<bitmap.pixelsHigh).compactMap { bitmap.colorAt(x: x, y: $0) } }
+            .filter { $0.alphaComponent > 0.95 }.compactMap { $0.usingColorSpace(.sRGB) }
+        XCTAssertFalse(opaque.isEmpty)
+        XCTAssertTrue(opaque.allSatisfy { $0.redComponent > $0.blueComponent + 0.4 })
+    }
+
+    func testNoColorLeavesTheIconAlone() {
+        XCTAssertNil(AwakeTint.none.color)
+        for tint in AwakeTint.allCases where tint != .none { XCTAssertNotNil(tint.color) }
+    }
+}

@@ -41,7 +41,7 @@ final class ControlItems: NSObject {
         alwaysHiddenDivider = Self.make(.alwaysHidden)
         super.init()
         if let button = mainItem.button {
-            button.image = Self.iconImage(Preferences.shared.iconSymbol)
+            button.image = Self.iconImage(Preferences.shared.iconSymbol, tint: nil)
             button.target = self
             button.action = #selector(mainClicked(_:))
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -86,16 +86,25 @@ final class ControlItems: NSObject {
         "cat", "dog", "bird", "fish", "diamond", "seal", "rosette", "flag",
     ].filter { $0.hasPrefix(CustomIcons.prefix) || NSImage(systemSymbolName: $0, accessibilityDescription: nil) != nil }
 
-    static func iconImage(_ symbol: String) -> NSImage? {
+    /// With a color, a plain image instead of a template, which macOS would draw in its own color.
+    static func iconImage(_ symbol: String, tint: NSColor?) -> NSImage? {
         let icon = CustomIcons.image(symbol)
             ?? NSImage(systemSymbolName: symbol, accessibilityDescription: "Barkeeper")
             ?? CustomIcons.image("custom.bee")
         icon?.isTemplate = true
-        return icon
+        guard let icon, let tint else { return icon }
+        let colored = NSImage(size: icon.size, flipped: false) { rect in
+            icon.draw(in: rect)
+            tint.set()
+            rect.fill(using: .sourceAtop)
+            return true
+        }
+        colored.accessibilityDescription = icon.accessibilityDescription
+        return colored
     }
 
-    func setIcon(_ symbol: String) {
-        mainItem.button?.image = Self.iconImage(symbol)
+    func setIcon(_ symbol: String, tint: NSColor?) {
+        mainItem.button?.image = Self.iconImage(symbol, tint: tint)
     }
 
     private static func make(_ name: Name) -> NSStatusItem {

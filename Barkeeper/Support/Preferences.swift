@@ -103,6 +103,8 @@ final class Preferences: ObservableObject {
 
     /// Keep Awake also keeps the screen on.
     @Published var awakeKeepsDisplayOn: Bool { didSet { defaults.set(awakeKeepsDisplayOn, forKey: Keys.awakeKeepsDisplayOn) } }
+    /// Icon color while Keep Awake is on.
+    @Published var awakeTint: AwakeTint { didSet { defaults.set(awakeTint.rawValue, forKey: Keys.awakeTint) } }
 
     private enum Keys {
         static let autoRehide = "autoRehide"
@@ -119,13 +121,14 @@ final class Preferences: ObservableObject {
         static let autoOrganize = "autoOrganize"
         static let watchedItems = "watchedItems"
         static let awakeKeepsDisplayOn = "awakeKeepsDisplayOn"
+        static let awakeTint = "awakeTint"
     }
 
     /// Every current key, for backups.
     nonisolated static var allKeys: [String] {
         [IconClick.legacyShiftKey, IconClick.legacyOptionKey, Keys.autoRehide, Keys.useBarkeeperBar, Keys.barOnlyOnNotch,
          Keys.showItemsToRight, Keys.revealOnHover, Keys.hoverDelay, Keys.iconSymbol, Keys.shortcuts, Keys.autoOrganize,
-         Keys.watchedItems, Keys.awakeKeepsDisplayOn] + ScrollDirection.allCases.map(\.key) + ClickButton.allCases.map(\.key)
+         Keys.watchedItems, Keys.awakeKeepsDisplayOn, Keys.awakeTint] + ScrollDirection.allCases.map(\.key) + ClickButton.allCases.map(\.key)
             + IconClick.Modifier.allCases.map(\.key)
     }
 
@@ -143,6 +146,7 @@ final class Preferences: ObservableObject {
         ])
         iconClicks = IconClick.load(from: defaults)
         awakeKeepsDisplayOn = defaults.bool(forKey: Keys.awakeKeepsDisplayOn)
+        awakeTint = defaults.string(forKey: Keys.awakeTint).flatMap(AwakeTint.init(rawValue:)) ?? .honey
         autoRehide = defaults.bool(forKey: Keys.autoRehide)
         useBarkeeperBar = defaults.bool(forKey: Keys.useBarkeeperBar)
         barOnlyOnNotch = defaults.bool(forKey: Keys.barOnlyOnNotch)
