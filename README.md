@@ -87,7 +87,14 @@ Give every gesture on the menu bar a job:
 Available actions: show/hide hidden items, switch to the desktop on the left/right,
 **Mission Control**, **App Exposé** and **Show Desktop**.
 
+### Keep Awake
+- **Right-click the Barkeeper icon** and pick how long your Mac should stay awake: from 15 minutes to 8
+  hours, until a time you choose, or until you turn it off. The screen can stay on or not.
+- **The icon changes color** while it's on. Choose the color, or none, in Settings → Keep Awake.
+- **With the lid closed:** optional, and off until you turn it on. It ends when the battery drops below 20%.
+
 ### And also
+- Right-click the icon for search, layout profiles, updates and settings; middle-click it to open Settings.
 - Works across multiple displays and on notched MacBooks.
 - Dozens of icons for the Barkeeper item, including a custom bee 🐝.
 - Starts at login, if you want it to.
@@ -107,6 +114,14 @@ Barkeeper asks for two permissions in **System Settings → Privacy & Security**
 |---|---|---|
 | **Accessibility** | To read, click and move menu bar items, and to react to clicks and scrolls on the menu bar. | Yes |
 | **Screen Recording** | To show images of hidden items in Menu Bar Layout and in the Barkeeper Bar. Nothing is recorded or saved. | Optional |
+
+Keeping your Mac awake **with the lid closed** needs an administrator password, once. Barkeeper installs a
+`sudo` rule (`/etc/sudoers.d/barkeeper-lid`) that lets your account run `pmset disablesleep 1` and `0`, and
+nothing else, without a password. Other apps in your account could use that rule too. Remove it at any time in
+Settings → Keep Awake, or with `sudo rm /etc/sudoers.d/barkeeper-lid`. Remove it before uninstalling Barkeeper.
+
+If Barkeeper crashes while keeping a closed Mac awake, normal sleep comes back the next time it opens. To restore
+it yourself, run `sudo pmset disablesleep 0`.
 
 Everything stays on your Mac. The only network request Barkeeper makes is the update check on GitHub,
 which is off until you allow it.
