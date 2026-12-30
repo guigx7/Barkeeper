@@ -279,7 +279,6 @@
 "Tools" = "Ferramentas";
 "No limit" = "Sem limite";
 "Until…" = "Até…";
-"Until" = "Até";
 "Start" = "Iniciar";
 "Keep the screen on" = "Manter a tela ligada";
 "Your Mac is staying awake" = "Seu Mac está acordado";
@@ -314,3 +313,8 @@
 "Only while Keep Awake is on. It stops when the battery drops below 20%." = "Só enquanto Manter acordado está ligado. Para quando a bateria fica abaixo de 20%.";
 "Administrator permission installed" = "Autorização de administrador instalada";
 "Lets your account turn sleep off and on without a password." = "Permite à sua conta desligar e ligar o repouso sem senha.";
+"Hour" = "Hora";
+"Minutes" = "Minutos";
+"Today" = "Hoje";
+"Tomorrow" = "Amanhã";
+"In %@" = "Daqui a %@";

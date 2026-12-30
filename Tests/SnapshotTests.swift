@@ -115,6 +115,7 @@ final class SnapshotTests: XCTestCase {
             }
         }
         for dark in [true, false] {
+            try render("until-\(dark ? "dark" : "light")", width: 260, dark: dark, UntilPicker { _ in })
             try render("keep-awake-\(dark ? "dark" : "light")", width: 640, dark: dark, KeepAwakeView(prefs: .shared, lid: lid) { _ in }.padding(20))
         }
     }

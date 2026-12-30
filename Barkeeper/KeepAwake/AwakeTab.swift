@@ -8,7 +8,6 @@ struct AwakeTab: View {
     let setLid: (Bool) -> Void
     private let hasBattery = BatteryState.current() != nil
     @State private var choosingTime = false
-    @State private var time = Date().addingTimeInterval(3600)
 
     init(awake: KeepAwake, lid: LidGuard, prefs: Preferences, setLid: @escaping (Bool) -> Void) {
         self.awake = awake
@@ -28,23 +27,16 @@ struct AwakeTab: View {
             .padding(.horizontal, Metrics.inset)
             HStack(spacing: 6) {
                 chip(L("No limit"), selected: awake.session?.duration == .unlimited) { awake.toggle(.unlimited) }
-                chip(L("Until…"), selected: isUntil) { choosingTime.toggle() }
+                chip(L("Until…"), selected: isUntil || choosingTime) { choosingTime.toggle() }
             }
             .padding(.horizontal, Metrics.inset)
             .padding(.top, 6)
             .padding(.bottom, 10)
             if choosingTime {
-                HStack {
-                    DatePicker(L("Until"), selection: $time, displayedComponents: .hourAndMinute)
-                        .datePickerStyle(.stepperField)
-                    Spacer()
-                    Button(L("Start")) {
-                        let parts = Calendar.current.dateComponents([.hour, .minute], from: time)
-                        awake.start(.until(hour: parts.hour ?? 0, minute: parts.minute ?? 0))
-                        choosingTime = false
-                    }
+                UntilPicker {
+                    awake.start($0)
+                    choosingTime = false
                 }
-                .font(.system(size: 12))
                 .padding(.horizontal, Metrics.inset)
                 .padding(.bottom, 10)
             }

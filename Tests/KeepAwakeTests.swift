@@ -108,3 +108,24 @@ final class AwakeTintTests: XCTestCase {
         for tint in AwakeTint.allCases where tint != .none { XCTAssertNotNil(tint.color) }
     }
 }
+
+final class ClockTimeTests: XCTestCase {
+    func testHoursWrapAroundMidnight() {
+        XCTAssertEqual(ClockTime(hour: 23, minute: 30).addingHours(1), ClockTime(hour: 0, minute: 30))
+        XCTAssertEqual(ClockTime(hour: 0, minute: 30).addingHours(-1), ClockTime(hour: 23, minute: 30))
+    }
+
+    func testMinutesGoToTheNextMultipleOfFive() {
+        XCTAssertEqual(ClockTime(hour: 19, minute: 29).steppingMinutes(up: true), ClockTime(hour: 19, minute: 30))
+        XCTAssertEqual(ClockTime(hour: 19, minute: 29).steppingMinutes(up: false), ClockTime(hour: 19, minute: 25))
+        XCTAssertEqual(ClockTime(hour: 19, minute: 30).steppingMinutes(up: false), ClockTime(hour: 19, minute: 25))
+        XCTAssertEqual(ClockTime(hour: 23, minute: 55).steppingMinutes(up: true), ClockTime(hour: 0, minute: 0))
+        XCTAssertEqual(ClockTime(hour: 0, minute: 0).steppingMinutes(up: false), ClockTime(hour: 23, minute: 55))
+    }
+
+    func testSuggestsARoundTimeAboutAnHourAhead() {
+        XCTAssertEqual(ClockTime.suggestion(after: ClockTime(hour: 18, minute: 29)), ClockTime(hour: 19, minute: 30))
+        XCTAssertEqual(ClockTime.suggestion(after: ClockTime(hour: 18, minute: 31)), ClockTime(hour: 20, minute: 0))
+        XCTAssertEqual(ClockTime.suggestion(after: ClockTime(hour: 23, minute: 10)), ClockTime(hour: 0, minute: 30))
+    }
+}
