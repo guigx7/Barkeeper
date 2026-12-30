@@ -104,6 +104,13 @@ private struct BarTab: View {
 
     var body: some View {
         SettingsCard(title: "Layout Profile") {
+            // A long list scrolls, so the buttons below it stay on the screen.
+            if profiles.book.profiles.count > 8 { ScrollView { list }.frame(height: 250) } else { list }
+        }
+    }
+
+    private var list: some View {
+        VStack(spacing: 0) {
             ForEach(profiles.book.profiles) { profile in
                 let active = profile.id == profiles.book.activeID
                 Button { profiles.select(profile.id) } label: {

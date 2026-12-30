@@ -1,6 +1,34 @@
 import Combine
 import Foundation
 
+/// Changes the setting one call at a time, and never disables sleep once Barkeeper is quitting.
+private final class SleepSwitch: @unchecked Sendable {
+    private let power: LidPowering
+    private let lock = NSLock()
+    private var quitting = false
+
+    init(_ power: LidPowering) { self.power = power }
+
+    /// False when refused because Barkeeper is quitting.
+    func disable() throws -> Bool {
+        try lock.withLock {
+            if quitting { return false }
+            try power.setSleepDisabled(true)
+            return true
+        }
+    }
+
+    func restore() throws { try lock.withLock { try power.setSleepDisabled(false) } }
+
+    /// Waits for a change in progress, so nothing lands after the restore.
+    func quit(restoring: Bool) throws {
+        try lock.withLock {
+            quitting = true
+            if restoring { try power.setSleepDisabled(false) }
+        }
+    }
+}
+
 /// Decides when sleep is disabled for a closed lid, and makes sure it comes back.
 @MainActor
 final class LidGuard: ObservableObject {
@@ -12,6 +40,7 @@ final class LidGuard: ObservableObject {
     @Published var message: String?
 
     private let power: LidPowering
+    private let sleep: SleepSwitch
     private let prefs: Preferences
     private let defaults: UserDefaults
     private var sessionActive = false
@@ -24,6 +53,7 @@ final class LidGuard: ObservableObject {
 
     init(power: LidPowering, prefs: Preferences, defaults: UserDefaults = .standard) {
         self.power = power
+        sleep = SleepSwitch(power)
         self.prefs = prefs
         self.defaults = defaults
         isAuthorized = power.isAuthorized
@@ -64,7 +94,8 @@ final class LidGuard: ObservableObject {
     /// When quitting, there is no time to wait for anything else.
     func restoreNow() {
         sessionActive = false
-        guard owned, (try? power.setSleepDisabled(false)) != nil else { return }
+        let restoring = owned
+        guard (try? sleep.quit(restoring: restoring)) != nil, restoring else { return }
         owned = false
     }
 
@@ -93,15 +124,18 @@ final class LidGuard: ObservableObject {
             if await Task.detached(operation: { power.isSleepDisabled() }).value { return }
             owned = true
             do {
-                try await offMain { try $0.setSleepDisabled(true) }
+                let sleep = sleep
+                if try await !Task.detached(operation: { try sleep.disable() }).value { owned = false }
             } catch {
                 owned = false
                 message = L("Your Mac will still sleep when you close the lid. Remove the permission in Settings and turn this on again.")
             }
         } else if !wanted, owned {
             do {
-                try await offMain { try $0.setSleepDisabled(false) }
+                let sleep = sleep
+                try await Task.detached { try sleep.restore() }.value
                 owned = false
+                message = nil
             } catch {
                 message = L("Normal sleep couldn't be restored. Barkeeper tries again the next time it opens.")
             }

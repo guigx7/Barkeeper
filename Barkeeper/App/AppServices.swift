@@ -210,7 +210,16 @@ final class AppServices {
             NSApp.activate()
             guard alert.runModal() == .alertFirstButtonReturn else { return }
         }
-        Task { await lid.setEnabled(on) }
+        let installing = on && !lid.isAuthorized
+        Task {
+            await lid.setEnabled(on)
+            // The panel closed for the password, so it can't show what went wrong.
+            guard installing, let message = lid.message else { return }
+            let alert = NSAlert()
+            alert.messageText = message
+            NSApp.activate()
+            alert.runModal()
+        }
     }
 
     // MARK: - Shortcuts and search

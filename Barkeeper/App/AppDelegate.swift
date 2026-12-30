@@ -77,10 +77,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func toggleIconPanel() {
         guard let services else { return }
+        if iconPanel.isVisible {
+            iconPanel.close()
+            return
+        }
         // The WindowServer knows where the icon is; on macOS 26 its local window doesn't.
-        guard let id = services.controlItems.windowID(.main), let frame = WindowServer.windows(ids: [id]).first?.frame,
-              let display = Displays.display(forMenuBarWindow: frame, in: Displays.current()),
-              let screen = NSScreen.screens.first(where: { $0.displayID == display.id }) else { return }
+        // macOS may hide it without Screen Recording: then the pointer, which just clicked it, says where.
+        let icon = services.controlItems.windowID(.main).flatMap { WindowServer.windows(ids: [$0]).first?.frame }
+        let mouse = NSEvent.mouseLocation
+        let display = icon.flatMap { Displays.display(forMenuBarWindow: $0, in: Displays.current()) }
+        guard let screen = NSScreen.screens.first(where: { $0.displayID == display?.id })
+            ?? NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main else { return }
+        let anchor = IconPanel.anchor(icon: display == nil ? nil : icon.map(Displays.appKitRect), mouse: mouse, screen: screen.frame,
+                                      barHeight: max(24, screen.frame.maxY - screen.visibleFrame.maxY))
         if services.barPanel.isVisible { services.barPanel.close(animated: false) }
         func closing(_ run: @escaping () -> Void) -> () -> Void {
             { [weak self] in
@@ -103,7 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             actions.debug = [("Log Menu Bar Items", closing { [weak self] in self?.logMenuBarItems() }),
                              ("Show Item Images (Debug)", closing { [weak self] in self?.showDebugItems() })]
         }
-        iconPanel.toggle(anchor: Displays.appKitRect(frame), screen: screen,
+        iconPanel.toggle(anchor: anchor, screen: screen,
                          content: IconPanelView(profiles: services.profiles, awake: services.keepAwake, lid: services.lid, prefs: services.prefs, actions: actions))
     }
 

@@ -24,7 +24,14 @@ final class FakeLid: LidPowering, @unchecked Sendable {
         lock.withLock { _authorized = true; _calls.append("authorize") }
     }
     func revoke() throws { lock.withLock { _authorized = false; _calls.append("revoke") } }
+    /// Holds `disablesleep 1` open until signaled.
+    var slowStart: DispatchSemaphore?
+    let starting = DispatchSemaphore(value: 0)
     func setSleepDisabled(_ on: Bool) throws {
+        if on, let slowStart {
+            starting.signal()
+            slowStart.wait()
+        }
         if !on, failsToRestore { throw Failure() }
         lock.withLock { _disabled = on; _calls.append(on ? "1" : "0") }
     }
@@ -128,6 +135,36 @@ final class LidGuardTests: XCTestCase {
         XCTAssertFalse(marked)
     }
 
+    func testQuittingWhileSleepIsBeingDisabledStillRestoresIt() async {
+        let lid = FakeLid(authorized: true), guardian = make(lid)
+        let gate = DispatchSemaphore(value: 0)
+        lid.slowStart = gate
+        let starting = Task { await guardian.sessionChanged(active: true) }
+        await Task.detached { lid.waitForStart() }.value
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.2) { gate.signal() }
+        guardian.restoreNow()
+        await starting.value
+        XCTAssertFalse(lid.isSleepDisabled())
+    }
+
+    func testNothingDisablesSleepAfterQuitting() async {
+        let lid = FakeLid(authorized: true), guardian = make(lid)
+        guardian.restoreNow()
+        await guardian.sessionChanged(active: true)
+        XCTAssertEqual(lid.calls, [])
+    }
+
+    func testARestoreThatWorksClearsTheWarning() async {
+        let lid = FakeLid(authorized: true), guardian = make(lid)
+        await guardian.sessionChanged(active: true)
+        lid.failsToRestore = true
+        await guardian.sessionChanged(active: false)
+        lid.failsToRestore = false
+        await guardian.sessionChanged(active: false)
+        XCTAssertNil(guardian.message)
+        XCTAssertFalse(marked)
+    }
+
     func testRevokeRestoresFirst() async {
         let lid = FakeLid(authorized: true), guardian = make(lid)
         await guardian.sessionChanged(active: true)
@@ -159,4 +196,5 @@ final class LidGuardTests: XCTestCase {
 
 private extension FakeLid {
     func waitForPrompt() { promptShown.wait() }
+    func waitForStart() { starting.wait() }
 }

@@ -17,10 +17,20 @@ final class IconPanel: NSObject, NSWindowDelegate {
 
     var isVisible: Bool { panel != nil }
 
-    /// Below the icon and centered on it, moved sideways to fit the screen.
+    /// Below the icon and centered on it, moved sideways and shortened to fit the screen.
     static func frame(size: NSSize, anchor: NSRect, visible: NSRect) -> NSRect {
         let x = max(visible.minX + margin, min(anchor.midX - size.width / 2, visible.maxX - margin - size.width))
-        return NSRect(x: x, y: anchor.minY - gap - size.height, width: size.width, height: size.height)
+        let top = anchor.minY - gap
+        let height = min(size.height, top - visible.minY - margin)
+        return NSRect(x: x, y: top - height, width: size.width, height: height)
+    }
+
+    /// A pointer pushed against the top of the screen is on the icon's edge, which `contains` leaves out.
+    static func isOnIcon(_ point: NSPoint, _ icon: NSRect) -> Bool { NSMouseInRect(point, icon, false) }
+
+    /// The icon, or the menu bar under the pointer when macOS doesn't tell where the icon is.
+    static func anchor(icon: NSRect?, mouse: NSPoint, screen: NSRect, barHeight: CGFloat) -> NSRect {
+        icon ?? NSRect(x: mouse.x - 12, y: screen.maxY - barHeight, width: 24, height: barHeight)
     }
 
     func toggle<Content: View>(anchor: NSRect, screen: NSScreen, content: Content) {
@@ -72,16 +82,17 @@ final class IconPanel: NSObject, NSWindowDelegate {
     func windowDidResignKey(_ notification: Notification) {
         // A menu or popover opened from the panel takes the keyboard for a while.
         if panel?.childWindows?.isEmpty == false { return }
-        closeUnlessOnIcon()
+        // The pointer may just be resting on the icon: only a click there is the icon's to handle.
+        if NSEvent.pressedMouseButtons == 0 { close() } else { closeUnlessOnIcon() }
     }
 
     private func closeUnlessOnIcon() {
-        if !anchor.contains(NSEvent.mouseLocation) { close() }
+        if !Self.isOnIcon(NSEvent.mouseLocation, anchor) { close() }
     }
 
     private func resize(height: CGFloat, screen: NSScreen) {
-        guard let panel, height > 0, abs(panel.frame.height - height) > 0.5 else { return }
-        panel.setFrame(Self.frame(size: NSSize(width: Self.width, height: height), anchor: anchor, visible: screen.visibleFrame),
-                       display: true)
+        guard let panel, height > 0 else { return }
+        let frame = Self.frame(size: NSSize(width: Self.width, height: height), anchor: anchor, visible: screen.visibleFrame)
+        if abs(panel.frame.height - frame.height) > 0.5 { panel.setFrame(frame, display: true) }
     }
 }
