@@ -266,3 +266,8 @@
 "Saves this session's log to a text file you can attach to a bug report." = "Salva o registro desta sessão em um arquivo de texto para anexar a um relato de erro.";
 "Hidden items come back to the menu bar while Barkeeper is not running." = "Os itens ocultos voltam à barra de menus enquanto o Barkeeper não está aberto.";
 "Quit" = "Encerrar";
+
+/* Icon panel */
+"Menu Bar" = "Barra";
+"More" = "Mais";
+"Section" = "Seção";

@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var services: AppServices?
     private lazy var permissionsWindow = PermissionsWindowController(model: permissions)
     private lazy var debugItemsWindow = DebugItemsWindowController()
+    private let iconPanel = IconPanel()
     private var settingsWindow: SettingsWindowController?
     private var welcomeWindow: WelcomeWindowController?
     private var permissionSubscription: AnyCancellable?
@@ -23,8 +24,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let services = AppServices()
         AppServices.shared = services
         self.services = services
-        services.controlItems.onClick = { [weak services] flags in services?.handleIconClick(flags) }
-        services.controlItems.menuProvider = { [weak self] in self?.makeMenu() ?? NSMenu() }
+        services.controlItems.onClick = { [weak self, weak services] flags in
+            self?.iconPanel.close()
+            services?.handleIconClick(flags)
+        }
+        services.controlItems.onPanel = { [weak self] in self?.toggleIconPanel() }
+        services.controlItems.onSettings = { [weak self] in
+            self?.iconPanel.close()
+            self?.showSettings()
+        }
         services.requestPermissions = { [weak self] in self?.showPermissions() }
         services.openSettings = { [weak self] in self?.showSettings() }
         // Skips the state at launch, which the services already started with.
@@ -65,42 +73,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsWindow?.show()
     }
 
-    private func makeMenu() -> NSMenu {
-        let menu = NSMenu()
-        let search = menu.addItem(withTitle: L("Search Menu Bar Items…"), action: #selector(searchItems), keyEquivalent: "")
-        search.target = self
-        if let profiles = services?.profiles.book, profiles.profiles.count > 1 {
-            let submenu = NSMenu()
-            for profile in profiles.profiles {
-                let item = submenu.addItem(withTitle: profile.name, action: #selector(selectProfile(_:)), keyEquivalent: "")
-                item.target = self
-                item.representedObject = profile.id
-                item.state = profile.id == profiles.activeID ? .on : .off
+    private func toggleIconPanel() {
+        guard let services else { return }
+        // The WindowServer knows where the icon is; on macOS 26 its local window doesn't.
+        guard let id = services.controlItems.windowID(.main), let frame = WindowServer.windows(ids: [id]).first?.frame,
+              let display = Displays.display(forMenuBarWindow: frame, in: Displays.current()),
+              let screen = NSScreen.screens.first(where: { $0.displayID == display.id }) else { return }
+        if services.barPanel.isVisible { services.barPanel.close(animated: false) }
+        func closing(_ run: @escaping () -> Void) -> () -> Void {
+            { [weak self] in
+                self?.iconPanel.close()
+                run()
             }
-            menu.addItem(withTitle: L("Layout Profile"), action: nil, keyEquivalent: "").submenu = submenu
         }
-        menu.addItem(.separator())
-        menu.addItem(withTitle: L("Settings…"), action: #selector(showSettings), keyEquivalent: ",").target = self
-        menu.addItem(.separator())
-        menu.addItem(withTitle: L("Check for Updates…"), action: #selector(checkForUpdates), keyEquivalent: "").target = self
-        menu.addItem(withTitle: L("Permissions…"), action: #selector(showPermissions), keyEquivalent: "").target = self
-        // Diagnostics only when the menu is opened with ⌥ held.
+        var actions = IconPanelActions(
+            search: closing { [weak services] in services?.toggleSearch() },
+            settings: closing { [weak self] in self?.showSettings() },
+            updates: closing { [weak services] in services?.updater.check() },
+            permissions: closing { [weak self] in self?.showPermissions() },
+            quit: closing { NSApp.terminate(nil) })
         if NSEvent.modifierFlags.contains(.option) {
-            menu.addItem(withTitle: "Log Menu Bar Items", action: #selector(logMenuBarItems), keyEquivalent: "").target = self
-            menu.addItem(withTitle: "Show Item Images (Debug)", action: #selector(showDebugItems), keyEquivalent: "").target = self
+            actions.debug = [("Log Menu Bar Items", closing { [weak self] in self?.logMenuBarItems() }),
+                             ("Show Item Images (Debug)", closing { [weak self] in self?.showDebugItems() })]
         }
-        menu.addItem(.separator())
-        menu.addItem(withTitle: L("Quit Barkeeper"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        return menu
+        iconPanel.toggle(anchor: Displays.appKitRect(frame), screen: screen,
+                         content: IconPanelView(profiles: services.profiles, actions: actions))
     }
-
-    @objc private func selectProfile(_ sender: NSMenuItem) {
-        if let id = sender.representedObject as? UUID { services?.profiles.select(id) }
-    }
-
-    @objc private func checkForUpdates() { services?.updater.check() }
-
-    @objc func searchItems() { services?.toggleSearch() }
 
     @objc func logMenuBarItems() {
         Task { await DebugProbe.logScan() }

@@ -27,7 +27,11 @@ final class ControlItems: NSObject {
     let alwaysHiddenDivider: NSStatusItem
 
     var onClick: ((NSEvent.ModifierFlags) -> Void)?
-    var menuProvider: (() -> NSMenu)?
+    /// Right click or ⌃-click.
+    var onPanel: (() -> Void)?
+    /// Middle click.
+    var onSettings: (() -> Void)?
+    private var middleClickMonitor: Any?
 
     override init() {
         Self.seedPositionsIfNeeded()
@@ -41,6 +45,14 @@ final class ControlItems: NSObject {
             button.target = self
             button.action = #selector(mainClicked(_:))
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        }
+        // Buttons don't send their action for the middle button.
+        middleClickMonitor = NSEvent.addLocalMonitorForEvents(matching: .otherMouseUp) { [weak self] event in
+            MainActor.assumeIsolated {
+                guard let self, event.buttonNumber == 2, let window = self.mainItem.button?.window, event.window === window else { return false }
+                self.run(Self.action(for: event.type, flags: []), flags: [])
+                return true
+            } ? nil : event
         }
         for divider in [hiddenDivider, alwaysHiddenDivider] {
             divider.button?.image = NSImage(systemSymbolName: "chevron.compact.left", accessibilityDescription: "Divider")
@@ -110,18 +122,25 @@ final class ControlItems: NSObject {
             return
         }
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        if event.type == .rightMouseUp || flags.contains(.control) {
-            showMenu()
-        } else {
-            onClick?(flags)
+        run(Self.action(for: event.type, flags: flags), flags: flags)
+    }
+
+    enum IconMouseAction { case click, panel, settings }
+
+    static func action(for type: NSEvent.EventType, flags: NSEvent.ModifierFlags) -> IconMouseAction {
+        switch type {
+        case .otherMouseUp: .settings
+        case .rightMouseUp: .panel
+        default: flags.contains(.control) ? .panel : .click
         }
     }
 
-    private func showMenu() {
-        guard let menu = menuProvider?(), let button = mainItem.button else { return }
-        mainItem.menu = menu
-        button.performClick(nil)
-        mainItem.menu = nil
+    private func run(_ action: IconMouseAction, flags: NSEvent.ModifierFlags) {
+        switch action {
+        case .click: onClick?(flags)
+        case .panel: onPanel?()
+        case .settings: onSettings?()
+        }
     }
 
     // MARK: - Geometry
