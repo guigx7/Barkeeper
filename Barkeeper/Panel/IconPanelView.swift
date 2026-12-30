@@ -24,6 +24,7 @@ struct IconPanelActions {
     var updates: () -> Void = {}
     var permissions: () -> Void = {}
     var quit: () -> Void = {}
+    var setLid: (Bool) -> Void = { _ in }
     /// Diagnostics, offered only when the panel was opened with ⌥ held.
     var debug: [(title: String, run: () -> Void)] = []
 }
@@ -31,6 +32,7 @@ struct IconPanelActions {
 struct IconPanelView: View {
     let profiles: ProfileStore
     let awake: KeepAwake
+    let lid: LidGuard
     let prefs: Preferences
     let actions: IconPanelActions
     @State var tab: IconPanelTab = .awake
@@ -40,7 +42,7 @@ struct IconPanelView: View {
             header
             tabs
             switch tab {
-            case .awake: AwakeTab(awake: awake, prefs: prefs)
+            case .awake: AwakeTab(awake: awake, lid: lid, prefs: prefs, setLid: actions.setLid)
             case .bar: BarTab(profiles: profiles)
             }
             footer

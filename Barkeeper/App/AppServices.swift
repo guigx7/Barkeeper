@@ -23,6 +23,8 @@ final class AppServices {
     let updater = Updater()
     let searchPanel = SearchPanel()
     let keepAwake = KeepAwake(power: PowerAssertion(), prefs: .shared)
+    let lid = LidGuard(power: LidPower(), prefs: .shared)
+    private var batteryWatcher: BatteryWatcher?
     private var subscriptions: Set<AnyCancellable> = []
     private var watcher: BarWatcher?
     /// Last full scan of the active bar; lets the Barkeeper Bar open without waiting for AX.
@@ -56,6 +58,11 @@ final class AppServices {
         prefs.$iconSymbol.combineLatest(prefs.$awakeTint, keepAwake.$session.map { $0 != nil }.removeDuplicates()).dropFirst()
             .sink { [weak self] symbol, tint, awake in self?.controlItems.setIcon(symbol, tint: awake ? tint.color : nil) }
             .store(in: &subscriptions)
+        keepAwake.$session.map { $0 != nil }.removeDuplicates().dropFirst().sink { [lid] active in
+            Task { await lid.sessionChanged(active: active) }
+        }.store(in: &subscriptions)
+        Task { [lid] in await lid.recover() }
+        batteryWatcher = BatteryWatcher { [keepAwake] in keepAwake.batteryChanged($0) }
         hotKeys.perform = { [weak self] action in self?.handleShortcut(action) }
         prefs.$shortcuts.combineLatest(groups.$groups).sink { [weak self] shortcuts, groups in
             let actions = ShortcutAction.fixed + groups.map { .openGroup($0.id) }
@@ -188,6 +195,22 @@ final class AppServices {
         triggers.start()
         invalidateSnapshot()
         watcher?.scheduleNewItemCheck()
+    }
+
+    // MARK: - Lid
+
+    /// Explains the permission before macOS asks for the password.
+    func setLidClosed(_ on: Bool) {
+        if on, !lid.isAuthorized {
+            let alert = NSAlert()
+            alert.messageText = L("Keep working with the lid closed?")
+            alert.informativeText = L("macOS asks for an administrator password once. Barkeeper then adds a rule that lets your account turn sleep off and on without a password. Other apps in your account could use it too. It stays until you remove it in Settings → Keep Awake.")
+            alert.addButton(withTitle: L("Continue"))
+            alert.addButton(withTitle: L("Cancel"))
+            NSApp.activate()
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        Task { await lid.setEnabled(on) }
     }
 
     // MARK: - Shortcuts and search

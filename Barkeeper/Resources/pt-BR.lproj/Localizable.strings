@@ -301,3 +301,17 @@
 "Poppy" = "Papoula";
 "No color" = "Sem cor";
 "keywords.awake" = "repouso, dormir, acordado, tela, tampa, bateria, cor, tempo";
+"Barkeeper wants to keep your Mac running with the lid closed." = "O Barkeeper quer manter o Mac funcionando com a tampa fechada.";
+"Barkeeper wants to remove its lid permission." = "O Barkeeper quer remover a autorização da tampa.";
+"The permission couldn't be installed. Try again." = "Não foi possível instalar a autorização. Tente de novo.";
+"The permission couldn't be removed. Try again." = "Não foi possível remover a autorização. Tente de novo.";
+"Your Mac will still sleep when you close the lid. Remove the permission in Settings and turn this on again." = "O Mac ainda vai repousar ao fechar a tampa. Remova a autorização nos Ajustes e ligue de novo.";
+"Normal sleep couldn't be restored. Barkeeper tries again the next time it opens." = "Não foi possível restaurar o repouso normal. O Barkeeper tenta de novo na próxima vez que abrir.";
+"Stopped: the battery is below 20%." = "Encerrado: a bateria está abaixo de 20%.";
+"Keep working with the lid closed?" = "Continuar funcionando com a tampa fechada?";
+"macOS asks for an administrator password once. Barkeeper then adds a rule that lets your account turn sleep off and on without a password. Other apps in your account could use it too. It stays until you remove it in Settings → Keep Awake." = "O macOS pede a senha de administrador uma vez. O Barkeeper então cria uma regra que permite à sua conta desligar e ligar o repouso sem senha. Outros apps da sua conta também poderiam usá-la. Ela fica até você removê-la em Ajustes → Manter acordado.";
+"Remove…" = "Remover…";
+"Work with the lid closed" = "Funcionar com a tampa fechada";
+"Only while Keep Awake is on. It stops when the battery drops below 20%." = "Só enquanto Manter acordado está ligado. Para quando a bateria fica abaixo de 20%.";
+"Administrator permission installed" = "Autorização de administrador instalada";
+"Lets your account turn sleep off and on without a password." = "Permite à sua conta desligar e ligar o repouso sem senha.";

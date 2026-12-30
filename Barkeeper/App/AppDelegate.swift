@@ -60,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Leave the bar usable if Barkeeper quits: reveal everything.
         services?.hider.apply(.revealedAll)
         services?.keepAwake.stop()
+        services?.lid.restoreNow()
     }
 
     /// Reopening the app (Finder/Spotlight) shows the permissions or settings window.
@@ -92,13 +93,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             settings: closing { [weak self] in self?.showSettings() },
             updates: closing { [weak services] in services?.updater.check() },
             permissions: closing { [weak self] in self?.showPermissions() },
-            quit: closing { NSApp.terminate(nil) })
+            quit: closing { NSApp.terminate(nil) },
+            setLid: { [weak self, weak services] on in
+                // The explanation needs the screen to itself.
+                if on, services?.lid.isAuthorized == false { self?.iconPanel.close() }
+                services?.setLidClosed(on)
+            })
         if NSEvent.modifierFlags.contains(.option) {
             actions.debug = [("Log Menu Bar Items", closing { [weak self] in self?.logMenuBarItems() }),
                              ("Show Item Images (Debug)", closing { [weak self] in self?.showDebugItems() })]
         }
         iconPanel.toggle(anchor: Displays.appKitRect(frame), screen: screen,
-                         content: IconPanelView(profiles: services.profiles, awake: services.keepAwake, prefs: services.prefs, actions: actions))
+                         content: IconPanelView(profiles: services.profiles, awake: services.keepAwake, lid: services.lid, prefs: services.prefs, actions: actions))
     }
 
     @objc func logMenuBarItems() {

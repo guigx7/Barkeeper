@@ -105,6 +105,8 @@ final class Preferences: ObservableObject {
     @Published var awakeKeepsDisplayOn: Bool { didSet { defaults.set(awakeKeepsDisplayOn, forKey: Keys.awakeKeepsDisplayOn) } }
     /// Icon color while Keep Awake is on.
     @Published var awakeTint: AwakeTint { didSet { defaults.set(awakeTint.rawValue, forKey: Keys.awakeTint) } }
+    /// Keep Awake also works with the lid closed. Changed through `LidGuard`, which asks for permission.
+    @Published var awakeWithLidClosed: Bool { didSet { defaults.set(awakeWithLidClosed, forKey: Keys.awakeWithLidClosed) } }
 
     private enum Keys {
         static let autoRehide = "autoRehide"
@@ -122,13 +124,15 @@ final class Preferences: ObservableObject {
         static let watchedItems = "watchedItems"
         static let awakeKeepsDisplayOn = "awakeKeepsDisplayOn"
         static let awakeTint = "awakeTint"
+        static let awakeWithLidClosed = "awakeWithLidClosed"
     }
 
     /// Every current key, for backups.
     nonisolated static var allKeys: [String] {
         [IconClick.legacyShiftKey, IconClick.legacyOptionKey, Keys.autoRehide, Keys.useBarkeeperBar, Keys.barOnlyOnNotch,
          Keys.showItemsToRight, Keys.revealOnHover, Keys.hoverDelay, Keys.iconSymbol, Keys.shortcuts, Keys.autoOrganize,
-         Keys.watchedItems, Keys.awakeKeepsDisplayOn, Keys.awakeTint] + ScrollDirection.allCases.map(\.key) + ClickButton.allCases.map(\.key)
+         Keys.watchedItems, Keys.awakeKeepsDisplayOn, Keys.awakeTint,
+         Keys.awakeWithLidClosed] + ScrollDirection.allCases.map(\.key) + ClickButton.allCases.map(\.key)
             + IconClick.Modifier.allCases.map(\.key)
     }
 
@@ -146,6 +150,7 @@ final class Preferences: ObservableObject {
         ])
         iconClicks = IconClick.load(from: defaults)
         awakeKeepsDisplayOn = defaults.bool(forKey: Keys.awakeKeepsDisplayOn)
+        awakeWithLidClosed = defaults.bool(forKey: Keys.awakeWithLidClosed)
         awakeTint = defaults.string(forKey: Keys.awakeTint).flatMap(AwakeTint.init(rawValue:)) ?? .honey
         autoRehide = defaults.bool(forKey: Keys.autoRehide)
         useBarkeeperBar = defaults.bool(forKey: Keys.useBarkeeperBar)

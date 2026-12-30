@@ -3,9 +3,19 @@ import SwiftUI
 /// Keep Awake in the icon panel.
 struct AwakeTab: View {
     @ObservedObject var awake: KeepAwake
+    @ObservedObject var lid: LidGuard
     @ObservedObject var prefs: Preferences
+    let setLid: (Bool) -> Void
+    private let hasBattery = BatteryState.current() != nil
     @State private var choosingTime = false
     @State private var time = Date().addingTimeInterval(3600)
+
+    init(awake: KeepAwake, lid: LidGuard, prefs: Preferences, setLid: @escaping (Bool) -> Void) {
+        self.awake = awake
+        self.lid = lid
+        self.prefs = prefs
+        self.setLid = setLid
+    }
 
     var body: some View {
         SettingsCard {
@@ -38,7 +48,7 @@ struct AwakeTab: View {
                 .padding(.horizontal, Metrics.inset)
                 .padding(.bottom, 10)
             }
-            if let message = awake.message {
+            if let message = awake.message ?? lid.message {
                 Label(message, systemImage: "exclamationmark.triangle")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
                     .padding(.horizontal, Metrics.inset).padding(.bottom, 8)
@@ -46,6 +56,12 @@ struct AwakeTab: View {
             Divider().padding(.horizontal, Metrics.inset)
             SettingsRow(label: "Keep the screen on", showsDivider: false) {
                 Toggle(L("Keep the screen on"), isOn: $prefs.awakeKeepsDisplayOn).labelsHidden().toggleStyle(.switch).controlSize(.mini)
+            }
+            if hasBattery {
+                SettingsRow(label: "Work with the lid closed", showsDivider: false) {
+                    Toggle(L("Work with the lid closed"), isOn: Binding(get: { prefs.awakeWithLidClosed }, set: { setLid($0) }))
+                        .labelsHidden().toggleStyle(.switch).controlSize(.mini)
+                }
             }
         }
     }

@@ -103,18 +103,19 @@ final class SnapshotTests: XCTestCase {
         Bundle.swapStrings()
         defer { Bundle.swapStrings() }
         let awake = KeepAwake(power: FakePower(), prefs: .shared)
+        let lid = LidGuard(power: FakeLid(authorized: true), prefs: .shared, defaults: UserDefaults(suiteName: "BarkeeperTests.snapshot")!)
         defer { awake.stop() }
         for active in [false, true] {
             if active { awake.start(.minutes(60)) }
             for dark in [true, false] {
                 let name = "icon-panel-\(active ? "on" : "off")-\(dark ? "dark" : "light")"
                 try renderOnScreen(name, width: 320, height: 420, dark: dark,
-                                   IconPanelView(profiles: ProfileStore(), awake: awake, prefs: .shared, actions: IconPanelActions())
+                                   IconPanelView(profiles: ProfileStore(), awake: awake, lid: lid, prefs: .shared, actions: IconPanelActions())
                                        .frame(maxHeight: .infinity, alignment: .top))
             }
         }
         for dark in [true, false] {
-            try render("keep-awake-\(dark ? "dark" : "light")", width: 640, dark: dark, KeepAwakeView(prefs: .shared).padding(20))
+            try render("keep-awake-\(dark ? "dark" : "light")", width: 640, dark: dark, KeepAwakeView(prefs: .shared, lid: lid) { _ in }.padding(20))
         }
     }
 

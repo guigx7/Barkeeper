@@ -35,6 +35,9 @@ final class KeepAwake: ObservableObject {
     private let prefs: Preferences
     private let now: () -> Date
     private var timer: Timer?
+    private var battery: BatteryState?
+    /// With the lid closed nobody sees the battery run out.
+    private static let lowestBattery = 20
     private var subscriptions: Set<AnyCancellable> = []
 
     var isActive: Bool { session != nil }
@@ -47,6 +50,7 @@ final class KeepAwake: ObservableObject {
             guard let self, self.isActive else { return }
             if !self.power.hold(display: display) { self.message = L("macOS didn't allow this change. Try again.") }
         }.store(in: &subscriptions)
+        prefs.$awakeWithLidClosed.dropFirst().sink { [weak self] lid in self?.checkBattery(lid: lid) }.store(in: &subscriptions)
         // Timers stand still while the Mac sleeps.
         NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification).sink { [weak self] _ in
             MainActor.assumeIsolated { self?.checkEnd() }
@@ -61,6 +65,18 @@ final class KeepAwake: ObservableObject {
         }
         session = Session(duration: duration, end: duration.end(from: now(), calendar: .current))
         schedule()
+        checkBattery(lid: prefs.awakeWithLidClosed)
+    }
+
+    func batteryChanged(_ state: BatteryState) {
+        battery = state
+        checkBattery(lid: prefs.awakeWithLidClosed)
+    }
+
+    private func checkBattery(lid: Bool) {
+        guard isActive, lid, let battery, battery.onBattery, battery.percent < Self.lowestBattery else { return }
+        stop()
+        message = L("Stopped: the battery is below 20%.")
     }
 
     /// Starts this duration, or stops when it is the one running.

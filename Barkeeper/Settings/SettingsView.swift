@@ -103,7 +103,7 @@ struct SettingsView: View {
                     case .gestures: GesturesView(prefs: prefs)
                     case .shortcuts: ShortcutsView(prefs: prefs, hotKeys: AppServices.shared.hotKeys, groups: AppServices.shared.groups)
                     case .layout: MenuBarLayoutView(model: layout, profiles: AppServices.shared.profiles, prefs: prefs)
-                    case .awake: KeepAwakeView(prefs: prefs)
+                    case .awake: KeepAwakeView(prefs: prefs, lid: AppServices.shared.lid) { AppServices.shared.setLidClosed($0) }
                     case .about: AboutView()
                     }
                 }

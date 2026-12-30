@@ -2,6 +2,8 @@ import SwiftUI
 
 struct KeepAwakeView: View {
     @ObservedObject var prefs: Preferences
+    @ObservedObject var lid: LidGuard
+    let setLid: (Bool) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -10,6 +12,27 @@ struct KeepAwakeView: View {
                 SettingsRow(label: "Keep the screen on", detail: "When off, the screen can turn off while your Mac keeps working.",
                             symbol: "display", showsDivider: false) {
                     Toggle(L("Keep the screen on"), isOn: $prefs.awakeKeepsDisplayOn).labelsHidden().toggleStyle(.switch)
+                }
+            }
+            if BatteryState.current() != nil || lid.isAuthorized {
+                SettingsCard {
+                    SettingsRow(label: "Work with the lid closed",
+                                detail: "Only while Keep Awake is on. It stops when the battery drops below 20%.",
+                                symbol: "laptopcomputer", showsDivider: lid.isAuthorized) {
+                        Toggle(L("Work with the lid closed"), isOn: Binding(get: { prefs.awakeWithLidClosed }, set: { setLid($0) }))
+                            .labelsHidden().toggleStyle(.switch)
+                    }
+                    if lid.isAuthorized {
+                        SettingsRow(label: "Administrator permission installed",
+                                    detail: "Lets your account turn sleep off and on without a password.", indented: true, showsDivider: false) {
+                            Button(L("Remove…")) { Task { await lid.revoke() } }
+                        }
+                    }
+                    if let message = lid.message {
+                        Label(message, systemImage: "exclamationmark.triangle")
+                            .font(.system(size: 11)).foregroundStyle(.secondary)
+                            .padding(.horizontal, Metrics.inset).padding(.bottom, 10)
+                    }
                 }
             }
             SettingsCard(title: "Icon color", footnote: "The Barkeeper icon takes this color while your Mac is kept awake.") {
