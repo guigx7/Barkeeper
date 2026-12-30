@@ -59,6 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         // Leave the bar usable if Barkeeper quits: reveal everything.
         services?.hider.apply(.revealedAll)
+        services?.keepAwake.stop()
     }
 
     /// Reopening the app (Finder/Spotlight) shows the permissions or settings window.

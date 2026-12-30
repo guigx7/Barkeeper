@@ -271,3 +271,7 @@
 "Menu Bar" = "Barra";
 "More" = "Mais";
 "Section" = "Seção";
+
+/* Keep Awake */
+"macOS didn't allow this change. Try again." = "O macOS não permitiu essa mudança. Tente de novo.";
+"macOS didn't allow Barkeeper to keep the Mac awake. Try again." = "O macOS não deixou o Barkeeper manter o Mac acordado. Tente de novo.";

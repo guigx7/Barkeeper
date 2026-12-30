@@ -22,6 +22,7 @@ final class AppServices {
     let hotKeys = HotKeyCenter()
     let updater = Updater()
     let searchPanel = SearchPanel()
+    let keepAwake = KeepAwake(power: PowerAssertion(), prefs: .shared)
     private var subscriptions: Set<AnyCancellable> = []
     private var watcher: BarWatcher?
     /// Last full scan of the active bar; lets the Barkeeper Bar open without waiting for AX.

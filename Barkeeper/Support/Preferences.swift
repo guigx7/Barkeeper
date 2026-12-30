@@ -101,6 +101,9 @@ final class Preferences: ObservableObject {
     }
     @Published var iconSymbol: String { didSet { defaults.set(iconSymbol, forKey: Keys.iconSymbol) } }
 
+    /// Keep Awake also keeps the screen on.
+    @Published var awakeKeepsDisplayOn: Bool { didSet { defaults.set(awakeKeepsDisplayOn, forKey: Keys.awakeKeepsDisplayOn) } }
+
     private enum Keys {
         static let autoRehide = "autoRehide"
         static let useBarkeeperBar = "useBarkeeperBar"
@@ -115,13 +118,14 @@ final class Preferences: ObservableObject {
         static let shortcuts = "shortcuts"
         static let autoOrganize = "autoOrganize"
         static let watchedItems = "watchedItems"
+        static let awakeKeepsDisplayOn = "awakeKeepsDisplayOn"
     }
 
     /// Every current key, for backups.
     nonisolated static var allKeys: [String] {
         [IconClick.legacyShiftKey, IconClick.legacyOptionKey, Keys.autoRehide, Keys.useBarkeeperBar, Keys.barOnlyOnNotch,
          Keys.showItemsToRight, Keys.revealOnHover, Keys.hoverDelay, Keys.iconSymbol, Keys.shortcuts, Keys.autoOrganize,
-         Keys.watchedItems] + ScrollDirection.allCases.map(\.key) + ClickButton.allCases.map(\.key)
+         Keys.watchedItems, Keys.awakeKeepsDisplayOn] + ScrollDirection.allCases.map(\.key) + ClickButton.allCases.map(\.key)
             + IconClick.Modifier.allCases.map(\.key)
     }
 
@@ -135,8 +139,10 @@ final class Preferences: ObservableObject {
             Keys.revealOnHover: false,
             Keys.hoverDelay: 0.2,
             Keys.iconSymbol: "custom.bee",
+            Keys.awakeKeepsDisplayOn: true,
         ])
         iconClicks = IconClick.load(from: defaults)
+        awakeKeepsDisplayOn = defaults.bool(forKey: Keys.awakeKeepsDisplayOn)
         autoRehide = defaults.bool(forKey: Keys.autoRehide)
         useBarkeeperBar = defaults.bool(forKey: Keys.useBarkeeperBar)
         barOnlyOnNotch = defaults.bool(forKey: Keys.barOnlyOnNotch)
