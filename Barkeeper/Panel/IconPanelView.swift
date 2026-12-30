@@ -78,11 +78,25 @@ struct IconPanelView: View {
     }
 
     private var tabs: some View {
-        Picker(L("Section"), selection: $tab) {
-            ForEach(IconPanelTab.allCases) { Label(L($0.title), systemImage: $0.symbol).tag($0) }
+        HStack(spacing: 6) {
+            ForEach(IconPanelTab.allCases) { item in
+                let selected = item == tab
+                Button { tab = item } label: {
+                    Image(systemName: item.symbol)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(selected ? Color.accentColor : .secondary)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 32)
+                        .background(selected ? Color.accentColor.opacity(0.18) : Color.tileBackground,
+                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(L(item.title))
+                .accessibilityLabel(L(item.title))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
     }
 
     private var footer: some View {

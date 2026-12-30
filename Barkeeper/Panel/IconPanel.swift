@@ -49,7 +49,8 @@ final class IconPanel: NSObject, NSWindowDelegate {
         panel.level = .popUpMenu
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        // Liquid Glass has its own shadow; the window's would outline a square around it.
+        if #available(macOS 26.0, *) { panel.hasShadow = false } else { panel.hasShadow = true }
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         panel.contentView = hosting

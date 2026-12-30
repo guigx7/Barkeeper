@@ -73,6 +73,7 @@ struct AwakeTab: View {
                 // Only counts while the panel is open.
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     Text(detail(at: context.date)).font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer()
