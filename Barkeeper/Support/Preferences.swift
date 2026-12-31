@@ -107,6 +107,8 @@ final class Preferences: ObservableObject {
     @Published var awakeTint: AwakeTint { didSet { defaults.set(awakeTint.rawValue, forKey: Keys.awakeTint) } }
     /// Keep Awake also works with the lid closed. Changed through `LidGuard`, which asks for permission.
     @Published var awakeWithLidClosed: Bool { didSet { defaults.set(awakeWithLidClosed, forKey: Keys.awakeWithLidClosed) } }
+    /// Network speeds in bits per second instead of bytes.
+    @Published var networkInBits: Bool { didSet { defaults.set(networkInBits, forKey: Keys.networkInBits) } }
 
     private enum Keys {
         static let autoRehide = "autoRehide"
@@ -125,6 +127,7 @@ final class Preferences: ObservableObject {
         static let awakeKeepsDisplayOn = "awakeKeepsDisplayOn"
         static let awakeTint = "awakeTint"
         static let awakeWithLidClosed = "awakeWithLidClosed"
+        static let networkInBits = "networkInBits"
     }
 
     /// Every current key, for backups.
@@ -132,7 +135,7 @@ final class Preferences: ObservableObject {
         [IconClick.legacyShiftKey, IconClick.legacyOptionKey, Keys.autoRehide, Keys.useBarkeeperBar, Keys.barOnlyOnNotch,
          Keys.showItemsToRight, Keys.revealOnHover, Keys.hoverDelay, Keys.iconSymbol, Keys.shortcuts, Keys.autoOrganize,
          Keys.watchedItems, Keys.awakeKeepsDisplayOn, Keys.awakeTint,
-         Keys.awakeWithLidClosed] + ScrollDirection.allCases.map(\.key) + ClickButton.allCases.map(\.key)
+         Keys.awakeWithLidClosed, Keys.networkInBits] + ScrollDirection.allCases.map(\.key) + ClickButton.allCases.map(\.key)
             + IconClick.Modifier.allCases.map(\.key)
     }
 
@@ -151,6 +154,7 @@ final class Preferences: ObservableObject {
         iconClicks = IconClick.load(from: defaults)
         awakeKeepsDisplayOn = defaults.bool(forKey: Keys.awakeKeepsDisplayOn)
         awakeWithLidClosed = defaults.bool(forKey: Keys.awakeWithLidClosed)
+        networkInBits = defaults.bool(forKey: Keys.networkInBits)
         awakeTint = defaults.string(forKey: Keys.awakeTint).flatMap(AwakeTint.init(rawValue:)) ?? .honey
         autoRehide = defaults.bool(forKey: Keys.autoRehide)
         useBarkeeperBar = defaults.bool(forKey: Keys.useBarkeeperBar)

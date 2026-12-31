@@ -15,6 +15,11 @@ final class IconPanel: NSObject, NSWindowDelegate {
     /// closes the panel would open it again.
     private var anchor = NSRect.zero
 
+    /// Runs every time the panel closes, however it closed.
+    var onClose: () -> Void = {}
+    /// Height of everything around a tab's content.
+    static let chromeHeight: CGFloat = 150
+
     var isVisible: Bool { panel != nil }
 
     /// Below the icon and centered on it, moved sideways and shortened to fit the screen.
@@ -78,6 +83,7 @@ final class IconPanel: NSObject, NSWindowDelegate {
         panel = nil
         old?.delegate = nil
         old?.orderOut(nil)
+        if old != nil { onClose() }
     }
 
     func windowDidResignKey(_ notification: Notification) {

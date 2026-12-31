@@ -24,6 +24,7 @@ final class AppServices {
     let searchPanel = SearchPanel()
     let keepAwake = KeepAwake(power: PowerAssertion(), prefs: .shared)
     let lid = LidGuard(power: LidPower(), prefs: .shared)
+    let monitor = Monitor()
     private var batteryWatcher: BatteryWatcher?
     private var subscriptions: Set<AnyCancellable> = []
     private var watcher: BarWatcher?

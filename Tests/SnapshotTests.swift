@@ -44,7 +44,7 @@ final class SnapshotTests: XCTestCase {
     }
 
     /// Liquid Glass only draws in a window on screen: shows it for a moment and captures that window.
-    private func renderOnScreen<V: View>(_ name: String, width: CGFloat, height: CGFloat, dark: Bool, _ view: V) throws {
+    private func renderOnScreen<V: View>(_ name: String, width: CGFloat, height: CGFloat, dark: Bool, _ view: V, wait: TimeInterval = 0.6) throws {
         let window = NSWindow(contentRect: NSRect(x: 40, y: 40, width: width, height: height),
                               styleMask: .borderless, backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
@@ -53,7 +53,7 @@ final class SnapshotTests: XCTestCase {
         window.level = .floating
         window.contentView = NSHostingView(rootView: view)
         window.orderFrontRegardless()
-        RunLoop.main.run(until: .now + 0.6)
+        RunLoop.main.run(until: .now + wait)
         defer { window.orderOut(nil) }
         let image = try XCTUnwrap(ScreenCapture.cgImage(windowID: CGWindowID(window.windowNumber)))
         try NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?
@@ -110,13 +110,39 @@ final class SnapshotTests: XCTestCase {
             for dark in [true, false] {
                 let name = "icon-panel-\(active ? "on" : "off")-\(dark ? "dark" : "light")"
                 try renderOnScreen(name, width: 320, height: 420, dark: dark,
-                                   IconPanelView(profiles: ProfileStore(), awake: awake, lid: lid, prefs: .shared, actions: IconPanelActions())
+                                   IconPanelView(profiles: ProfileStore(), awake: awake, lid: lid, monitor: Monitor(), prefs: .shared, actions: IconPanelActions())
                                        .frame(maxHeight: .infinity, alignment: .top))
             }
         }
         for dark in [true, false] {
             try render("until-\(dark ? "dark" : "light")", width: 260, dark: dark, UntilPicker { _ in })
             try render("keep-awake-\(dark ? "dark" : "light")", width: 640, dark: dark, KeepAwakeView(prefs: .shared, lid: lid) { _ in }.padding(20))
+        }
+    }
+
+    /// The monitoring tabs with this Mac's numbers, after a few readings.
+    func testMonitorSystem() throws { try monitorTabs([(.system, .cpu, 780), (.system, nil, 640)]) }
+    func testMonitorNetwork() throws { try monitorTabs([(.network, nil, 600)]) }
+    func testMonitorEnergy() throws { try monitorTabs([(.energy, .energy, 620)]) }
+
+    private func monitorTabs(_ cases: [(IconPanelTab, AppList?, CGFloat)]) throws {
+        Bundle.swapStrings()
+        defer { Bundle.swapStrings() }
+        let awake = KeepAwake(power: FakePower(), prefs: .shared)
+        let lid = LidGuard(power: FakeLid(authorized: true), prefs: .shared, defaults: UserDefaults(suiteName: "BarkeeperTests.snapshot")!)
+        for (tab, list, height) in cases {
+            let monitor = Monitor(interval: .milliseconds(300))
+            defer { monitor.close() }
+            monitor.show(tab)
+            RunLoop.main.run(until: .now + 0.2)
+            for dark in list == nil && tab == .system ? [true] : [true, false] {
+                let view = IconPanelView(profiles: ProfileStore(), awake: awake, lid: lid, monitor: monitor, prefs: .shared,
+                                         actions: IconPanelActions(), contentLimit: list == nil && tab == .system ? 300 : .infinity, tab: tab)
+                    .onAppear { DispatchQueue.main.async { if let list, monitor.list == nil { monitor.toggle(list) } } }
+                    .frame(width: 320)
+                try renderOnScreen("monitor-\(tab)-\(list == nil ? "closed" : "open")-\(dark ? "dark" : "light")", width: 320, height: height, dark: dark,
+                                   view.frame(maxHeight: .infinity, alignment: .top), wait: 4)
+            }
         }
     }
 

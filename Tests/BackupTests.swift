@@ -27,10 +27,12 @@ final class BackupTests: XCTestCase {
         XCTAssertNil(to.object(forKey: "unrelated"))
     }
 
-    func testKeepsKeepAwakeChoices() throws {
+    func testKeepsKeepAwakeAndMonitorChoices() throws {
         from.set("sky", forKey: "awakeTint")
         from.set(false, forKey: "awakeKeepsDisplayOn")
+        from.set(true, forKey: "networkInBits")
         try Backup.restore(Backup.data(from: from), to: to)
+        XCTAssertTrue(to.bool(forKey: "networkInBits"))
         XCTAssertEqual(to.string(forKey: "awakeTint"), "sky")
         XCTAssertEqual(to.object(forKey: "awakeKeepsDisplayOn") as? Bool, false)
     }

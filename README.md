@@ -93,6 +93,16 @@ Available actions: show/hide hidden items, switch to the desktop on the left/rig
 - **The icon changes color** while it's on. Choose the color, or none, in Settings → Keep Awake.
 - **With the lid closed:** optional, and off until you turn it on. It ends when the battery drops below 20%.
 
+### System, network and energy
+Right-click the Barkeeper icon for a look at your Mac:
+- **System:** processor and graphics use and temperature, memory, swap and connected USB devices.
+- **Network:** speeds, the apps using the network, your local address, and a speed test (macOS's own, with
+  Apple's servers, only when you click it).
+- **Energy:** battery charge, health, temperature and time left, and how many watts your Mac is using.
+- Arrows show the apps using the most. macOS only tells about your account's apps there, so system processes
+  are missing from the processor, memory and energy lists.
+- It only measures while the panel is open, to save battery. Readings a Mac doesn't offer are left out.
+
 ### And also
 - Right-click the icon for search, layout profiles, updates and settings; middle-click it to open Settings.
 - Works across multiple displays and on notched MacBooks.
@@ -196,6 +206,8 @@ open build/Build/Products/Release/Barkeeper.app
     Groups/     Menu bar item groups
     Profiles/   Layout profiles, Focus filter and Shortcuts actions
     Search/     Searching items by name
+    KeepAwake/  Keeping the Mac awake, also with the lid closed
+    Monitor/    System, network and energy readings
     Shortcuts/  Global keyboard shortcuts
     Welcome/    First-run tour
     Settings/   Settings window (SwiftUI)

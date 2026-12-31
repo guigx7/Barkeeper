@@ -1,20 +1,27 @@
 import SwiftUI
 
 enum IconPanelTab: String, CaseIterable, Identifiable {
-    case awake, bar
+    case awake, system, network, energy, bar
     var id: String { rawValue }
     var title: String {
         switch self {
         case .awake: "Awake"
+        case .system: "System"
+        case .network: "Network"
+        case .energy: "Energy"
         case .bar: "Menu Bar"
         }
     }
     var symbol: String {
         switch self {
         case .awake: "cup.and.saucer"
+        case .system: "cpu"
+        case .network: "network"
+        case .energy: "bolt"
         case .bar: "menubar.rectangle"
         }
     }
+    var isMonitoring: Bool { self == .system || self == .network || self == .energy }
 }
 
 /// What the panel's buttons do. Each one closes the panel first.
@@ -33,20 +40,33 @@ struct IconPanelView: View {
     let profiles: ProfileStore
     let awake: KeepAwake
     let lid: LidGuard
+    let monitor: Monitor
     let prefs: Preferences
     let actions: IconPanelActions
+    /// Room for the tab's content on this screen. Anything taller scrolls.
+    var contentLimit: CGFloat = .infinity
     @State var tab: IconPanelTab = .awake
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
             tabs
-            switch tab {
-            case .awake: AwakeTab(awake: awake, lid: lid, prefs: prefs, setLid: actions.setLid)
-            case .bar: BarTab(profiles: profiles)
+            CappedHeight(limit: contentLimit) {
+                ScrollView {
+                    switch tab {
+                    case .awake: AwakeTab(awake: awake, lid: lid, prefs: prefs, setLid: actions.setLid)
+                    case .system: SystemTab(monitor: monitor)
+                    case .network: NetworkTab(monitor: monitor, prefs: prefs)
+                    case .energy: EnergyTab(monitor: monitor)
+                    case .bar: BarTab(profiles: profiles)
+                    }
+                }
+                .scrollBounceBehavior(.basedOnSize)
             }
             footer
         }
+        .onAppear { monitor.show(tab) }
+        .onChange(of: tab) { monitor.show(tab) }
         .padding(14)
         .panelBackground(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }

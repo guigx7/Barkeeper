@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             services?.handleIconClick(flags)
         }
         services.controlItems.onPanel = { [weak self] in self?.toggleIconPanel() }
+        iconPanel.onClose = { [weak services] in services?.monitor.close() }
         services.controlItems.onSettings = { [weak self] in
             self?.iconPanel.close()
             self?.showSettings()
@@ -113,7 +114,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                              ("Show Item Images (Debug)", closing { [weak self] in self?.showDebugItems() })]
         }
         iconPanel.toggle(anchor: anchor, screen: screen,
-                         content: IconPanelView(profiles: services.profiles, awake: services.keepAwake, lid: services.lid, prefs: services.prefs, actions: actions))
+                         content: IconPanelView(profiles: services.profiles, awake: services.keepAwake, lid: services.lid,
+                                                monitor: services.monitor, prefs: services.prefs, actions: actions,
+                                                contentLimit: screen.visibleFrame.height - IconPanel.chromeHeight))
     }
 
     @objc func logMenuBarItems() {
