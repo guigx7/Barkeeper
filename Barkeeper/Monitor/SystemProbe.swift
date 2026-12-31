@@ -45,7 +45,7 @@ actor SystemProbe: SystemReading {
         sample.gpuCelsius = smc?.gpuCelsius
         sample.memory = Self.readMemory()
         sample.uptime = Self.readUptime()
-        sample.devices = Self.registry("IOUSBHostDevice", "USB Product Name").compactMap { $0 as? String }.sorted()
+        sample.devices = Self.readDevices()
 
         let bytes = Self.readTraffic(), time = ContinuousClock.now
         if let traffic, time > traffic.time {
@@ -125,30 +125,19 @@ actor SystemProbe: SystemReading {
     // MARK: - Network
 
     /// Bytes through each real interface. VPNs are left out: their traffic also goes through one of these.
-    private static func readTraffic() -> [String: Traffic] {
-        var query: [Int32] = [CTL_NET, PF_ROUTE, 0, 0, NET_RT_IFLIST2, 0]
-        var size = 0
-        guard sysctl(&query, 6, nil, &size, nil, 0) == 0, size > 0 else { return [:] }
-        size += 4096 // room for an interface that shows up in between
-        let buffer = UnsafeMutableRawPointer.allocate(byteCount: size, alignment: 8)
-        defer { buffer.deallocate() }
-        guard sysctl(&query, 6, buffer, &size, nil, 0) == 0 else { return [:] }
+    /// The usual calls cut these counters to 32 bits; this one gives them whole.
+    static func readTraffic() -> [String: Traffic] {
+        guard let interfaces = if_nameindex() else { return [:] }
+        defer { if_freenameindex(interfaces) }
         var result: [String: Traffic] = [:]
-        var offset = 0
-        while offset + MemoryLayout<if_msghdr>.size <= size {
-            let header = buffer.loadUnaligned(fromByteOffset: offset, as: if_msghdr.self)
-            guard header.ifm_msglen > 0 else { break }
-            if Int32(header.ifm_type) == RTM_IFINFO2, offset + MemoryLayout<if_msghdr2>.size <= size {
-                let message = buffer.loadUnaligned(fromByteOffset: offset, as: if_msghdr2.self)
-                var name = [CChar](repeating: 0, count: Int(IF_NAMESIZE))
-                if if_indextoname(UInt32(message.ifm_index), &name) != nil {
-                    let interface = text(name)
-                    if interface.hasPrefix("en") || interface.hasPrefix("pdp_ip") {
-                        result[interface] = Traffic(down: message.ifm_data.ifi_ibytes, up: message.ifm_data.ifi_obytes)
-                    }
-                }
+        for entry in sequence(first: interfaces, next: { $0 + 1 }).prefix(while: { $0.pointee.if_index != 0 }) {
+            let name = String(cString: entry.pointee.if_name)
+            guard name.hasPrefix("en") || name.hasPrefix("pdp_ip") else { continue }
+            var query = [CTL_NET, PF_LINK, NETLINK_GENERIC, IFMIB_IFDATA, Int32(entry.pointee.if_index), IFDATA_GENERAL]
+            var data = ifmibdata(), size = MemoryLayout<ifmibdata>.size
+            if sysctl(&query, 6, &data, &size, nil, 0) == 0 {
+                result[name] = Traffic(down: data.ifmd_data.ifi_ibytes, up: data.ifmd_data.ifi_obytes)
             }
-            offset += Int(header.ifm_msglen)
         }
         return result
     }
@@ -194,6 +183,16 @@ actor SystemProbe: SystemReading {
             if let value = read(service) { result.append(value) }
         }
         return result
+    }
+
+    /// What the user plugged in: hubs, such as the ones inside a dock, and built-in parts don't count.
+    private static func readDevices() -> [String] {
+        services("IOUSBHostDevice") { device in
+            func property(_ name: String) -> Any? { IORegistryEntryCreateCFProperty(device, name as CFString, nil, 0)?.takeRetainedValue() }
+            let isHub = (property("bDeviceClass") as? NSNumber)?.intValue == 9
+            guard !isHub, property("Built-In") as? Bool != true, property("non-removable") as? String != "yes" else { return nil }
+            return property("USB Product Name") as? String
+        }.sorted()
     }
 
     private static func registry(_ service: String, _ property: String) -> [Any] {

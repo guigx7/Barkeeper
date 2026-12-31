@@ -26,6 +26,7 @@ final class Monitor: ObservableObject {
     private var measuring: Task<Void, Never>?
     private var listing: Task<Void, Never>?
     private var networking: Task<Void, Never>?
+    private var testing: Task<Void, Never>?
 
     init(probe: any SystemReading = SystemProbe(), appProbe: any AppReading = AppProbe(), interval: Duration = .seconds(2)) {
         self.probe = probe
@@ -72,11 +73,14 @@ final class Monitor: ObservableObject {
     func testSpeed() {
         guard speedTest != .running else { return }
         speedTest = .running
-        Task {
+        testing = Task {
             let output = await CommandLineTool.run("/usr/bin/networkQuality", ["-c"], timeout: 60)
             speedTest = output.flatMap(SpeedResult.init(json:)).map(SpeedTest.done) ?? .failed
         }
     }
+
+    /// Barkeeper is quitting: a speed test would go on by itself, using data.
+    func stopSpeedTest() { testing?.cancel() }
 
     private func closeList() {
         listing?.cancel()

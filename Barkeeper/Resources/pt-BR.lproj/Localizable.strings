@@ -353,7 +353,8 @@
 "Takes about 20 seconds and uses data." = "Leva cerca de 20 segundos e consome dados.";
 "The test didn't finish. Check your connection and try again." = "O teste não terminou. Verifique a conexão e tente de novo.";
 "%lld ms latency" = "%lld ms de latência";
-"Apps using the most energy" = "Apps que mais usam energia";
+"Processor energy by app" = "Energia do processador por app";
+"Plugged in, but using the battery" = "Na tomada, mas usando a bateria";
 "Whole Mac" = "Mac inteiro";
 "Battery" = "Bateria";
 "Battery power" = "Potência da bateria";

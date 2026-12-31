@@ -63,20 +63,29 @@ final class SMC {
         return valid.isEmpty ? nil : valid.reduce(0, +) / Double(valid.count)
     }
 
-    /// The names change with each chip, but not how they start: Tp and Te are processor cores, Tg is the GPU.
+    /// Which sensors to show. Their names aren't documented: on the Apple chips checked, Tp and Te are
+    /// processor cores and Tg is the GPU. A chip without Tg names them another way, so it shows nothing
+    /// rather than part of the processor. On Intel, the same names mean other things.
+    static func sensors(in names: [String], appleSilicon: Bool) -> (cpu: [String], gpu: [String]) {
+        guard appleSilicon else {
+            return (["TC0P", "TC0D"].filter(names.contains), ["TG0P", "TG0D"].filter(names.contains))
+        }
+        let gpu = names.filter { $0.hasPrefix("Tg") }
+        return (gpu.isEmpty ? [] : names.filter { $0.hasPrefix("Tp") || $0.hasPrefix("Te") }, gpu)
+    }
+
     private func findSensors() {
         guard let count = sensor("#KEY").flatMap(bytes)?.reduce(0, { $0 << 8 | UInt32($1) }), count < 20_000 else { return }
-        for index in 0..<count {
-            guard let name = send({ $0.command = 8; $0.index = index }).map({ Self.text($0.key) }) else { continue }
-            switch name.prefix(2) {
-            case "Tp", "Te": sensor(name).map { cpu.append($0) }
-            case "Tg": sensor(name).map { gpu.append($0) }
-            default: break
-            }
+        let names = (0..<count).compactMap { index in
+            send { $0.command = 8; $0.index = index }.map { Self.text($0.key) }
         }
-        // Intel Macs.
-        if cpu.isEmpty { cpu = ["TC0P", "TC0D"].compactMap(sensor) }
-        if gpu.isEmpty { gpu = ["TG0P", "TG0D"].compactMap(sensor) }
+        #if arch(arm64)
+        let found = Self.sensors(in: names, appleSilicon: true)
+        #else
+        let found = Self.sensors(in: names, appleSilicon: false)
+        #endif
+        cpu = found.cpu.compactMap(sensor)
+        gpu = found.gpu.compactMap(sensor)
         power = sensor("PSTR")
     }
 

@@ -15,6 +15,30 @@ final class ReadingsTests: XCTestCase {
         XCTAssertEqual(Traffic.change(from: old, to: new), Traffic(down: 615, up: 225))
     }
 
+    func testEachDirectionRestartsOnItsOwn() {
+        let old = ["en0": Traffic(down: 4_000_000, up: 2_000_000)], new = ["en0": Traffic(down: 1000, up: 2_000_300)]
+        XCTAssertEqual(Traffic.change(from: old, to: new), Traffic(down: 1000, up: 300))
+    }
+
+    func testUsesOnlySensorsItKnows() {
+        let m5 = SMC.sensors(in: ["Tp00", "Te04", "Tg0G", "TB0T"], appleSilicon: true)
+        XCTAssertEqual(m5.cpu, ["Tp00", "Te04"])
+        XCTAssertEqual(m5.gpu, ["Tg0G"])
+        // Without Tg sensors the chip names them differently, and Tp and Te may be only part of the processor.
+        let m3 = SMC.sensors(in: ["Te05", "Tf04", "Tf14"], appleSilicon: true)
+        XCTAssertEqual(m3.cpu + m3.gpu, [])
+        // On Intel, Tp is the power supply.
+        let intel = SMC.sensors(in: ["Tp0C", "TC0P", "TG0D"], appleSilicon: false)
+        XCTAssertEqual(intel.cpu, ["TC0P"])
+        XCTAssertEqual(intel.gpu, ["TG0D"])
+    }
+
+    func testAWeakChargerStillDrainsTheBattery() {
+        let values: [String: Any] = ["CurrentCapacity": 60, "MaxCapacity": 100, "ExternalConnected": true, "IsCharging": false, "Voltage": 12000]
+        XCTAssertEqual(BatteryReading(registry: values.merging(["Amperage": -1000]) { $1 })?.state, .pluggedInDraining)
+        XCTAssertEqual(BatteryReading(registry: values.merging(["Amperage": -5]) { $1 })?.state, .pluggedIn)
+    }
+
     func testHistoryKeepsTheLastReadings() {
         var history = History()
         for value in 0..<100 { history.add(Double(value)) }
@@ -158,6 +182,41 @@ final class ProbeTests: XCTestCase {
         let apps = await AppProbe().network()
         XCTAssertNotNil(apps)
         XCTAssertLessThan(childrenCPU() - before, 0.5)
+    }
+
+    /// macOS cuts some of its network counters to 32 bits.
+    func testNetworkCountersMatchNetstat() async throws {
+        let output = await CommandLineTool.run("/usr/sbin/netstat", ["-ibn"], timeout: 5)
+        let mine = SystemProbe.readTraffic()
+        for line in String(decoding: try XCTUnwrap(output), as: UTF8.self).split(separator: "\n") {
+            let fields = line.split(separator: " ")
+            guard let name = fields.first, name.hasPrefix("en"), line.contains("<Link#"), fields.count == 11, let down = Double(fields[6]) else { continue }
+            XCTAssertEqual(Double(try XCTUnwrap(mine[String(name)]).down), down, accuracy: 50_000_000, String(name))
+        }
+        XCTAssertFalse(mine.isEmpty)
+    }
+
+    func testAListStartsFreshAfterAPause() async throws {
+        let probe = AppProbe(longestGap: .milliseconds(700))
+        _ = await probe.top(.cpu)
+        let tooSoon = await probe.top(.cpu)
+        XCTAssertNil(tooSoon)
+        try await Task.sleep(for: .milliseconds(900))
+        let tooLate = await probe.top(.cpu)
+        XCTAssertNil(tooLate)
+        try await Task.sleep(for: .milliseconds(550))
+        let current = await probe.top(.cpu)
+        XCTAssertNotNil(current)
+    }
+
+    func testCancellingStopsTheTool() async throws {
+        let start = ContinuousClock.now
+        let task = Task { await CommandLineTool.run("/bin/sleep", ["8"], timeout: 20) }
+        try await Task.sleep(for: .milliseconds(200))
+        task.cancel()
+        let output = await task.value
+        XCTAssertNil(output)
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(3))
     }
 
     func testFindsABusyProcess() async throws {

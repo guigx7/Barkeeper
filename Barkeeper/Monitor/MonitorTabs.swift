@@ -233,8 +233,10 @@ struct EnergyTab: View {
         SettingsCard {
             if let sample = monitor.sample {
                 if let battery = sample.battery { charge(battery) }
-                AppListHeader(label: "Apps using the most energy", list: .energy, monitor: monitor) { Spacer() }
+                #if arch(arm64) // Intel processors don't tell.
+                AppListHeader(label: "Processor energy by app", list: .energy, monitor: monitor) { Spacer() }
                 if monitor.list == .energy { AppUseList(apps: monitor.apps, format: MonitorFormat.watts) }
+                #endif
                 if let watts = sample.systemWatts {
                     MonitorDivider()
                     MonitorRow(label: "Whole Mac", symbol: "bolt", value: MonitorFormat.watts(watts))
@@ -286,6 +288,7 @@ struct EnergyTab: View {
         case .discharging: "On battery"
         case .charging: "Charging"
         case .pluggedIn: "Plugged in"
+        case .pluggedInDraining: "Plugged in, but using the battery"
         }
     }
 }

@@ -15,13 +15,20 @@ protocol AppReading: Sendable {
 /// account, except for the GPU and the network.
 actor AppProbe: AppReading {
     private static let limit = 5
+    /// Readings further apart than this belong to another time the list was open.
+    private let longestGap: Duration
     private var last: (list: AppList, values: [pid_t: UInt64], time: ContinuousClock.Instant)?
+
+    init(longestGap: Duration = .seconds(5)) { self.longestGap = longestGap }
 
     func top(_ list: AppList) -> [AppUse]? {
         let values = Self.read(list), time = ContinuousClock.now
         if list == .memory { return Self.rank(values.mapValues(Double.init)) }
-        defer { last = (list, values, time) }
-        guard let last, last.list == list, time > last.time else { return nil }
+        let last = self.last?.list == list && time - self.last!.time <= longestGap ? self.last : nil
+        // Too close together the numbers are mostly noise: keep the older reading and wait.
+        if let last, time - last.time < .milliseconds(250) { return nil }
+        self.last = (list, values, time)
+        guard let last else { return nil }
         let seconds = (time - last.time) / .seconds(1)
         // Counters are in nanoseconds or nanojoules, so per second they give busy cores or watts.
         let cores = list == .cpu ? Double(ProcessInfo.processInfo.activeProcessorCount) : 1
@@ -108,27 +115,61 @@ func text(_ buffer: [CChar]) -> String {
 
 /// Runs one of macOS's own command line tools without blocking the app.
 enum CommandLineTool {
-    /// Its output, or nil when it can't run, fails or takes too long.
-    static func run(_ path: String, _ arguments: [String], timeout: TimeInterval) async -> Data? {
-        await withCheckedContinuation { continuation in
-            DispatchQueue.global(qos: .utility).async {
-                let process = Process(), pipe = Pipe(), input = Pipe()
-                process.executableURL = URL(fileURLWithPath: path)
-                process.arguments = arguments
-                process.standardOutput = pipe
-                process.standardError = FileHandle.nullDevice
-                // Stays open and silent: nettop spins on a whole core when its input ends.
-                process.standardInput = input
-                do { try process.run() } catch { return continuation.resume(returning: nil) }
-                let pid = process.processIdentifier
-                let limit = DispatchWorkItem { kill(pid, SIGTERM) }
-                DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout, execute: limit)
-                let data = try? pipe.fileHandleForReading.readToEnd()
-                limit.cancel()
-                process.waitUntilExit()
-                try? input.fileHandleForWriting.close()
-                continuation.resume(returning: process.terminationStatus == 0 ? data : nil)
+    /// The running tool, so a cancelled task can stop it.
+    private final class Run: @unchecked Sendable {
+        private let lock = NSLock()
+        private let process = Process()
+        private var stopped = false
+
+        func start(_ setUp: (Process) -> Void) throws {
+            try lock.withLock {
+                if stopped { throw CancellationError() }
+                setUp(process)
+                try process.run()
             }
+        }
+
+        func stop() {
+            lock.withLock {
+                stopped = true
+                if process.isRunning { process.terminate() }
+            }
+        }
+
+        func succeeded() -> Bool {
+            process.waitUntilExit()
+            return process.terminationStatus == 0
+        }
+    }
+
+    /// Its output, or nil when it can't run, fails, takes too long or the task is cancelled.
+    static func run(_ path: String, _ arguments: [String], timeout: TimeInterval) async -> Data? {
+        let run = Run()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                DispatchQueue.global(qos: .utility).async {
+                    let output = Pipe(), input = Pipe()
+                    do {
+                        try run.start {
+                            $0.executableURL = URL(fileURLWithPath: path)
+                            $0.arguments = arguments
+                            $0.standardOutput = output
+                            $0.standardError = FileHandle.nullDevice
+                            // Stays open and silent: nettop spins on a whole core when its input ends.
+                            $0.standardInput = input
+                        }
+                    } catch { return continuation.resume(returning: nil) }
+                    let limit = DispatchWorkItem { run.stop() }
+                    DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout, execute: limit)
+                    let data = try? output.fileHandleForReading.readToEnd()
+                    let succeeded = run.succeeded()
+                    limit.cancel()
+                    try? input.fileHandleForWriting.close()
+                    continuation.resume(returning: succeeded ? data ?? Data() : nil)
+                }
+            }
+        } onCancel: {
+            run.stop()
         }
     }
 }

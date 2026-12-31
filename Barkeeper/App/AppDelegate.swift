@@ -60,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         // Leave the bar usable if Barkeeper quits: reveal everything.
         services?.hider.apply(.revealedAll)
+        services?.monitor.stopSpeedTest()
         services?.keepAwake.stop()
         services?.lid.restoreNow()
     }

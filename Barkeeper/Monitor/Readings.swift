@@ -21,11 +21,9 @@ struct Traffic: Equatable, Sendable {
     /// Bytes moved between two readings of each interface's counters. One that restarted counts from zero.
     static func change(from old: [String: Traffic], to new: [String: Traffic]) -> Traffic {
         new.reduce(into: Traffic()) { sum, entry in
-            let now = entry.value
-            var before = old[entry.key] ?? Traffic()
-            if now.down < before.down || now.up < before.up { before = Traffic() }
-            sum.down += now.down - before.down
-            sum.up += now.up - before.up
+            let now = entry.value, before = old[entry.key] ?? Traffic()
+            sum.down += now.down >= before.down ? now.down - before.down : now.down
+            sum.up += now.up >= before.up ? now.up - before.up : now.up
         }
     }
 }
@@ -58,7 +56,11 @@ struct History: Equatable {
 }
 
 struct BatteryReading: Equatable, Sendable {
-    enum State: Sendable { case discharging, charging, pluggedIn }
+    enum State: Sendable {
+        case discharging, charging, pluggedIn
+        /// The charger doesn't give enough, so the battery helps.
+        case pluggedInDraining
+    }
     var charge: Double
     var state: State
     var health: Double?
@@ -75,7 +77,9 @@ struct BatteryReading: Equatable, Sendable {
         guard let now = number("CurrentCapacity"), let max = number("MaxCapacity"), max > 0 else { return nil }
         charge = min(1, Double(now) / Double(max))
         state = registry["IsCharging"] as? Bool == true ? .charging
-            : registry["ExternalConnected"] as? Bool == true ? .pluggedIn : .discharging
+            : registry["ExternalConnected"] as? Bool != true ? .discharging
+            // A full battery goes a few milliamps up and down.
+            : (number("Amperage") ?? 0) < -100 ? .pluggedInDraining : .pluggedIn
         if let full = number("NominalChargeCapacity") ?? number("AppleRawMaxCapacity"), let design = number("DesignCapacity"), design > 0 {
             health = min(1, Double(full) / Double(design))
         }
