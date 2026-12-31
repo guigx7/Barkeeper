@@ -147,6 +147,19 @@ final class ProbeTests: XCTestCase {
         }
     }
 
+    /// `nettop` spins on a whole core when its input is closed.
+    func testMeasuringTheNetworkIsCheap() async throws {
+        func childrenCPU() -> Double {
+            var usage = rusage()
+            getrusage(RUSAGE_CHILDREN, &usage)
+            return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1e6
+        }
+        let before = childrenCPU()
+        let apps = await AppProbe().network()
+        XCTAssertNotNil(apps)
+        XCTAssertLessThan(childrenCPU() - before, 0.5)
+    }
+
     func testFindsABusyProcess() async throws {
         let busy = Process()
         busy.executableURL = URL(fileURLWithPath: "/usr/bin/yes")

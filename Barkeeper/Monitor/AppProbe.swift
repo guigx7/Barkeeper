@@ -112,12 +112,13 @@ enum CommandLineTool {
     static func run(_ path: String, _ arguments: [String], timeout: TimeInterval) async -> Data? {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {
-                let process = Process(), pipe = Pipe()
+                let process = Process(), pipe = Pipe(), input = Pipe()
                 process.executableURL = URL(fileURLWithPath: path)
                 process.arguments = arguments
                 process.standardOutput = pipe
                 process.standardError = FileHandle.nullDevice
-                process.standardInput = FileHandle.nullDevice
+                // Stays open and silent: nettop spins on a whole core when its input ends.
+                process.standardInput = input
                 do { try process.run() } catch { return continuation.resume(returning: nil) }
                 let pid = process.processIdentifier
                 let limit = DispatchWorkItem { kill(pid, SIGTERM) }
@@ -125,6 +126,7 @@ enum CommandLineTool {
                 let data = try? pipe.fileHandleForReading.readToEnd()
                 limit.cancel()
                 process.waitUntilExit()
+                try? input.fileHandleForWriting.close()
                 continuation.resume(returning: process.terminationStatus == 0 ? data : nil)
             }
         }

@@ -100,7 +100,11 @@ struct AppUse: Equatable, Identifiable, Sendable {
     }
 
     static func name(of path: String) -> String {
-        if path.hasSuffix(".app") { return URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent }
+        if path.hasSuffix(".app") {
+            // In the Mac's language, as Finder shows it.
+            let name = FileManager.default.displayName(atPath: path)
+            return name.hasSuffix(".app") ? String(name.dropLast(4)) : name
+        }
         // Some tools are a file named after their version: the folder above says what they are.
         let parts = path.split(separator: "/").map(String.init)
         return parts.last { $0 != "versions" && !$0.allSatisfy { $0.isNumber || $0 == "." } } ?? path
