@@ -34,8 +34,14 @@ main() {
     -R="identifier \"br.tec.guigx.Barkeeper\" and certificate leaf = H\"$CERTIFICATE\"" \
     "$tmp/new/Barkeeper.app" 2>/dev/null || fail "The app's signature is not Barkeeper's."
 
-  # Quit the copy being replaced, and only that one.
-  if pkill -f "^$app/Contents/MacOS/Barkeeper" 2>/dev/null; then sleep 1; fi
+  # Quit the copy being replaced, and only that one. It may need a moment to let the Mac sleep again.
+  if pkill -f "^$app/Contents/MacOS/Barkeeper" 2>/dev/null; then
+    tries=0
+    while [ "$tries" -lt 10 ] && pgrep -f "^$app/Contents/MacOS/Barkeeper" >/dev/null 2>&1; do
+      sleep 0.5
+      tries=$((tries + 1))
+    done
+  fi
   if [ -e "$app" ]; then mv "$app" "$tmp/old.app"; fi
   mv "$tmp/new/Barkeeper.app" "$app"
 

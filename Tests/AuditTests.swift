@@ -119,3 +119,26 @@ final class PermissionsTests: XCTestCase {
         model.stopPolling()
     }
 }
+
+@MainActor
+final class TerminationSignalTests: XCTestCase {
+    func testRunsTheActionInsteadOfDying() async {
+        let received = expectation(description: "signal")
+        let signal = TerminationSignal(SIGUSR1) { received.fulfill() }
+        kill(getpid(), SIGUSR1)
+        await fulfillment(of: [received], timeout: 2)
+        withExtendedLifetime(signal) {}
+    }
+
+    /// Child processes inherit ignored signals, but not handlers.
+    func testToolsStillStop() async throws {
+        let signal = TerminationSignal {}
+        let start = ContinuousClock.now
+        let task = Task { await CommandLineTool.run("/bin/sleep", ["8"], timeout: 20) }
+        try await Task.sleep(for: .milliseconds(200))
+        task.cancel()
+        _ = await task.value
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(3))
+        withExtendedLifetime(signal) {}
+    }
+}
