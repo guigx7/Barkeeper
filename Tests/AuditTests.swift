@@ -69,3 +69,29 @@ final class StripGeometryTests: XCTestCase {
         XCTAssertEqual(StripGeometry.index(at: 200, widths: [], strip: 430, padding: 10), 0)
     }
 }
+
+final class TriggerTests: XCTestCase {
+    private func window(_ owner: String, layer: Int, _ frame: CGRect) -> WindowInfo {
+        WindowInfo([kCGWindowNumber as String: CGWindowID(1), kCGWindowOwnerPID as String: pid_t(1),
+                    kCGWindowOwnerName as String: owner, kCGWindowLayer as String: layer,
+                    kCGWindowBounds as String: frame.dictionaryRepresentation as NSDictionary])!
+    }
+
+    func testOnlyAVisibleMenuBarCounts() {
+        let bar = window("Window Server", layer: WindowServer.menuBarLayer, CGRect(x: 0, y: 0, width: 1470, height: 33))
+        let app = window("Safari", layer: 0, CGRect(x: 0, y: 0, width: 1470, height: 956))
+        let point = CGPoint(x: 700, y: 10)
+        XCTAssertTrue(WindowServer.isMenuBarVisible(at: point, in: [app, bar]))
+        XCTAssertFalse(WindowServer.isMenuBarVisible(at: point, in: [app]))
+        // Another display's bar doesn't count for this one.
+        XCTAssertFalse(WindowServer.isMenuBarVisible(at: CGPoint(x: 1600, y: 10), in: [app, bar]))
+    }
+
+    @MainActor
+    func testListensToTheMouseMovingOnlyForHover() {
+        let moved: CGEventMask = 1 << CGEventType.mouseMoved.rawValue
+        XCTAssertEqual(BarTriggers.eventMask(hover: false) & moved, 0)
+        XCTAssertNotEqual(BarTriggers.eventMask(hover: true) & moved, 0)
+        XCTAssertNotEqual(BarTriggers.eventMask(hover: false) & (1 << CGEventType.scrollWheel.rawValue), 0)
+    }
+}

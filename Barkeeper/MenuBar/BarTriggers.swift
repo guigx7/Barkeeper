@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 
 /// Runs actions from gestures in the menu bar: clicks on empty space, scroll/swipe anywhere, and
 /// hover over empty space (reveals hidden items).
@@ -29,16 +30,30 @@ final class BarTriggers {
     private var scrollLockedUntil = ContinuousClock.now
     /// One action per gesture: set once a trackpad gesture fired, cleared when it ends.
     private var gestureConsumed = false
+    private var subscription: AnyCancellable?
 
     init(prefs: Preferences = .shared) {
         self.prefs = prefs
+        // Later, because the preference announces a change before making it.
+        subscription = prefs.$revealOnHover.dropFirst().removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.tap != nil else { return }
+                self.stop()
+                self.start()
+            }
+        }
+    }
+
+    /// The pointer's every move wakes the app up, so it is only listened to when hover needs it.
+    static func eventMask(hover: Bool) -> CGEventMask {
+        var types: [CGEventType] = [.leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel]
+        if hover { types.append(.mouseMoved) }
+        return types.reduce(0) { $0 | (1 << $1.rawValue) }
     }
 
     func start() {
         guard tap == nil else { return }
-        let mask: CGEventMask = (1 << CGEventType.leftMouseDown.rawValue) | (1 << CGEventType.rightMouseDown.rawValue)
-            | (1 << CGEventType.otherMouseDown.rawValue) | (1 << CGEventType.scrollWheel.rawValue)
-            | (1 << CGEventType.mouseMoved.rawValue)
+        let mask = Self.eventMask(hover: prefs.revealOnHover)
         let refcon = Unmanaged.passUnretained(self).toOpaque()
         guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .tailAppendEventTap, options: .listenOnly,
                                           eventsOfInterest: mask, callback: { _, type, event, refcon in
@@ -65,6 +80,18 @@ final class BarTriggers {
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
         Log.app.info("Bar triggers: event tap installed")
+    }
+
+    func stop() {
+        guard let tap else { return }
+        CGEvent.tapEnable(tap: tap, enable: false)
+        if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
+        CFMachPortInvalidate(tap)
+        self.tap = nil
+        source = nil
+        hoverTask?.cancel()
+        hoverTask = nil
+        endHoverReveal()
     }
 
     struct Scroll {
@@ -138,8 +165,9 @@ final class BarTriggers {
             gestureConsumed = true
         }
         let action = prefs.scrollActions[direction] ?? Preferences.BarAction.none
+        guard action != .none, WindowServer.isMenuBarVisible(at: point, in: WindowServer.onScreenWindows()) else { return }
         Log.app.info("Scroll \(direction.rawValue, privacy: .public) in menu bar → \(action.rawValue, privacy: .public)")
-        if action != .none { perform?(.run(action)) }
+        perform?(.run(action))
     }
 
     // MARK: - Hover
@@ -232,11 +260,13 @@ final class BarTriggers {
         }
     }
 
-    /// In a menu bar, not over a status item, an app menu or the notch.
+    /// In a menu bar that is showing, not over a status item, an app menu or the notch.
     static func isEmptyMenuBarSpace(_ point: CGPoint) -> Bool {
         guard let display = menuBarDisplay(at: point) else { return false }
         if let notch = display.notchSpan, notch.contains(point.x) { return false }
-        let overItem = WindowServer.onScreenWindows().contains { w in
+        let windows = WindowServer.onScreenWindows()
+        guard WindowServer.isMenuBarVisible(at: point, in: windows) else { return false }
+        let overItem = windows.contains { w in
             w.layer == WindowServer.statusItemLayer && w.frame.width < 1000 && w.frame.contains(point)
         }
         if overItem { return false }

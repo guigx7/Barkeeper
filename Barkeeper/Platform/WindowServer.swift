@@ -32,12 +32,19 @@ struct WindowInfo: Sendable, Hashable {
 enum WindowServer {
     /// Window level of status items (kCGStatusWindowLevel).
     static let statusItemLayer = Int(CGWindowLevelForKey(.statusWindow))
+    static let menuBarLayer = Int(CGWindowLevelForKey(.mainMenuWindow))
     static let popUpMenuLayer = Int(CGWindowLevelForKey(.popUpMenuWindow))
 
     /// A menu or a status item popover is open somewhere (menus sit at pop-up menu level; popovers at
     /// status level but taller than the menu bar).
     static func isMenuOpen(ignoring baseline: Set<CGWindowID> = []) -> Bool {
         !openMenuWindows().subtracting(baseline).isEmpty
+    }
+
+    /// Whether a menu bar is showing at a point, given the windows on screen. Full screen apps and the
+    /// "automatically hide" setting take it away. Its title needs Screen Recording; its owner doesn't.
+    static func isMenuBarVisible(at point: CGPoint, in windows: [WindowInfo]) -> Bool {
+        windows.contains { $0.layer == menuBarLayer && $0.ownerName == "Window Server" && $0.frame.contains(point) }
     }
 
     /// Windows of other processes that look like open menus or popovers.
