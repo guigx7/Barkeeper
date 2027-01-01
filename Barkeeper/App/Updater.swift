@@ -1,8 +1,8 @@
 import Sparkle
 import SwiftUI
 
-/// Checks GitHub for new versions with Sparkle. The only network access in Barkeeper, and only when
-/// the user turns it on or asks for a check.
+/// Checks GitHub for new versions with Sparkle. Goes online only when the
+/// user turns it on or asks for a check.
 @MainActor
 final class Updater: ObservableObject {
     private let controller: SPUStandardUpdaterController

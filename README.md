@@ -18,7 +18,7 @@
 Menu bars fill up fast, and on a MacBook with a notch, icons silently disappear behind it. Barkeeper
 splits your menu bar into sections, keeps what you don't need out of sight, and brings it back
 exactly when you want it. It's free and open source, with no account and no telemetry. It only goes
-online to check for updates, if you let it.
+online to check for updates, if you let it, and to test your speed, when you ask.
 
 <p align="center">
   <img src="docs/images/settings-general.png" width="860" alt="Barkeeper settings: General">
@@ -133,8 +133,9 @@ Settings → Keep Awake, or with `sudo rm /etc/sudoers.d/barkeeper-lid`. Remove 
 If Barkeeper crashes while keeping a closed Mac awake, normal sleep comes back the next time it opens. To restore
 it yourself, run `sudo pmset disablesleep 0`.
 
-Everything stays on your Mac. The only network request Barkeeper makes is the update check on GitHub,
-which is off until you allow it.
+Everything stays on your Mac. Barkeeper only uses the network for the update check on GitHub, which
+is off until you allow it, and for the speed test, which runs macOS's own tool with Apple's servers when you
+click it.
 
 ## Install
 

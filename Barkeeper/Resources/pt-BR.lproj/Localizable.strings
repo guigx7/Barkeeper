@@ -60,7 +60,7 @@
 "In the menu bar" = "Na barra de menus";
 "Below the menu bar" = "Abaixo da barra";
 "Updates" = "Atualizações";
-"Checking connects to GitHub. Barkeeper uses the network for nothing else." = "A busca se conecta ao GitHub. O Barkeeper não usa a rede para mais nada.";
+"Checking connects to GitHub. Besides that, Barkeeper only uses the network when you run the speed test." = "A busca se conecta ao GitHub. Fora isso, o Barkeeper só usa a rede quando você faz o teste de velocidade.";
 "Check for updates automatically" = "Buscar atualizações automaticamente";
 "Check Now" = "Buscar agora";
 "Backup" = "Backup";

@@ -40,7 +40,7 @@ struct GeneralView: View {
                 }
             }
 
-            SettingsCard(title: "Updates", footnote: "Checking connects to GitHub. Barkeeper uses the network for nothing else.") {
+            SettingsCard(title: "Updates", footnote: "Checking connects to GitHub. Besides that, Barkeeper only uses the network when you run the speed test.") {
                 SettingsRow(label: "Check for updates automatically", symbol: "arrow.triangle.2.circlepath", showsDivider: false) {
                     Button("Check Now") { updater.check() }
                     Toggle("", isOn: Binding(get: { updater.checksAutomatically }, set: { updater.checksAutomatically = $0 }))
