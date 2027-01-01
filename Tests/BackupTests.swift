@@ -37,6 +37,20 @@ final class BackupTests: XCTestCase {
         XCTAssertEqual(to.object(forKey: "awakeKeepsDisplayOn") as? Bool, false)
     }
 
+    func testRefusesRepeatedGroupsAndAnUnknownFocusProfile() throws {
+        let group = MenuBarGroup()
+        let groups = try JSONEncoder().encode([group, group])
+        let book = try JSONEncoder().encode(ProfileBook(first: LayoutProfile(name: "Work")))
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: book) as? [String: Any])
+        json["beforeFocusID"] = UUID().uuidString
+        let dangling = try JSONSerialization.data(withJSONObject: json)
+        for (key, value) in [(GroupStore.key, groups), (ProfileStore.key, dangling)] {
+            let file = try PropertyListSerialization.data(
+                fromPropertyList: ["barkeeperBackup": 1, key: value] as [String: Any], format: .xml, options: 0)
+            XCTAssertThrowsError(try Backup.restore(file, to: to))
+        }
+    }
+
     func testRefusesOtherFilesWithoutChangingAnything() throws {
         to.set(0.7, forKey: "hoverDelay")
         let other = try PropertyListSerialization.data(fromPropertyList: ["hoverDelay": 0.1], format: .xml, options: 0)

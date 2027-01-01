@@ -40,7 +40,7 @@ enum Backup {
             }
         }
         try check(ProfileStore.key, ProfileBook.self) { $0.isValid }
-        try check(GroupStore.key, [MenuBarGroup].self)
+        try check(GroupStore.key, [MenuBarGroup].self) { Set($0.map(\.id)).count == $0.count }
         for key in keys { defaults.set(values[key], forKey: key) }
     }
 

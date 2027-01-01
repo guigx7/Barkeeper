@@ -73,6 +73,16 @@ final class ProfileBookTests: XCTestCase {
         XCTAssertEqual(book.active.layout, layout)
     }
 
+    func testSavesALayoutInItsOwnProfileAfterASwitch() {
+        var book = book()
+        let desk = id("Desk", book), before = book.active.layout
+        let layout = SavedLayout(sections: [.shown: [ItemIdentity(namespace: "a", name: "b")]])
+        book.setLayout(layout, for: desk)
+        XCTAssertEqual(book.profiles.first { $0.id == desk }?.layout, layout)
+        XCTAssertEqual(book.active.name, "Talk")
+        XCTAssertEqual(book.active.layout, before)
+    }
+
     func testDisplayRules() {
         var book = book()
         book.displaysChanged(["Built-in", "Studio Display"])

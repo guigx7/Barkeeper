@@ -24,7 +24,8 @@ struct ProfileBook: Codable, Equatable, Sendable {
 
     /// False for data that breaks the rules the rest of the code relies on (an edited backup).
     var isValid: Bool {
-        profiles.contains { $0.id == activeID } && Set(profiles.map(\.id)).count == profiles.count
+        let ids = Set(profiles.map(\.id))
+        return ids.count == profiles.count && ids.contains(activeID) && (beforeFocusID.map(ids.contains) ?? true)
     }
 
     var active: LayoutProfile {
@@ -52,6 +53,11 @@ struct ProfileBook: Codable, Equatable, Sendable {
         profiles.removeAll { $0.id == id }
         if beforeFocusID == id { beforeFocusID = nil }
         if activeID == id { activeID = beforeFocusID ?? fallback.id; beforeFocusID = nil }
+    }
+
+    /// By id, because the active profile can change while a move is under way.
+    mutating func setLayout(_ layout: SavedLayout?, for id: UUID) {
+        if let i = profiles.firstIndex(where: { $0.id == id }) { profiles[i].layout = layout }
     }
 
     /// A display belongs to one profile.
@@ -122,7 +128,7 @@ final class ProfileStore: ObservableObject {
     func add(name: String) { book.add(name: name) }
     func remove(_ id: UUID) { book.remove(id) }
     func rename(_ name: String) { book.active.name = name }
-    func setLayout(_ layout: SavedLayout?) { book.active.layout = layout }
+    func setLayout(_ layout: SavedLayout?, for id: UUID) { book.setLayout(layout, for: id) }
     func focusChanged(to id: UUID?) { book.focusChanged(to: id) }
 
     func setDisplay(_ name: String?) {

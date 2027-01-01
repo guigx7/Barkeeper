@@ -99,7 +99,7 @@ final class LayoutModel: ObservableObject {
     /// The active profile's arrangement.
     private var saved: SavedLayout? {
         get { services.profiles.book.active.layout }
-        set { services.profiles.setLayout(newValue) }
+        set { services.profiles.setLayout(newValue, for: services.profiles.book.activeID) }
     }
     private var failedAttempt: [SavedLayout]?
     private let dragWatch: DragWatch
@@ -233,11 +233,12 @@ final class LayoutModel: ObservableObject {
         for s in MenuBarSection.allCases { entries[s] = entries(in: s).filter { $0.id != identity } }
         entries[section] = list
         let wanted = saved.map { currentLayout().keepingAbsent(from: $0) } ?? currentLayout()
+        let profile = services.profiles.book.activeID
 
         status = .organizing
         let failures = await services.mover.perform([Mover.Move(item: entry.item, destination: destination)], on: snapshot.display)
-        // Only a move that happened becomes the saved layout.
-        if failures.isEmpty { saved = wanted }
+        // Only a move that happened becomes the saved layout, of the profile it was made in.
+        if failures.isEmpty { services.profiles.setLayout(wanted, for: profile) }
         await refresh()
         if let failure = failures.first {
             status = .failed(L("Could not move %@: %@", entry.item.displayName, L(failure.1.description)))
