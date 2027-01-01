@@ -15,7 +15,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Log.app.info("Barkeeper \(Bundle.main.versionString, privacy: .public) launched")
-        terminationSignal = TerminationSignal { NSApp.terminate(nil) }
+        terminationSignal = TerminationSignal {
+            NSApp.allowQuittingOverSheets()
+            NSApp.terminate(nil)
+        }
         // The Dock caches icons per app path; set the tile from the asset catalog so it is always current.
         if let icon = NSImage(named: "AppIcon") { NSApp.applicationIconImage = icon }
         // Icons removed from the choices fall back to the default so the grid always shows the selection.

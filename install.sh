@@ -41,6 +41,9 @@ main() {
       sleep 0.5
       tries=$((tries + 1))
     done
+    if pgrep -f "^$app/Contents/MacOS/Barkeeper" >/dev/null 2>&1; then
+      fail "Barkeeper is still open. Quit it from its icon and run this again."
+    fi
   fi
   if [ -e "$app" ]; then mv "$app" "$tmp/old.app"; fi
   mv "$tmp/new/Barkeeper.app" "$app"

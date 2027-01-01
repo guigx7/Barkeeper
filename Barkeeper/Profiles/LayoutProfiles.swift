@@ -101,7 +101,7 @@ final class ProfileStore: ObservableObject {
     @Published private(set) var book: ProfileBook {
         didSet {
             guard book != oldValue else { return }
-            if let data = try? JSONEncoder().encode(book) { UserDefaults.standard.set(data, forKey: Self.key) }
+            if let data = try? JSONEncoder().encode(book) { defaults.set(data, forKey: Self.key) }
             if book.activeID != oldValue.activeID {
                 Log.menuBar.info("Profile: \(self.book.active.name, privacy: .public)")
                 onSwitch?()
@@ -111,15 +111,25 @@ final class ProfileStore: ObservableObject {
     /// Another profile became active: the menu bar has to be arranged again.
     var onSwitch: (() -> Void)?
     private var connected: Set<String> = []
+    private let defaults: UserDefaults
+    private var lastArrangedID: UUID
+
+    /// The profile the bar was last arranged for. After a switch it stays behind until the items move,
+    /// which waits for a drag to end.
+    var arrangedID: UUID { book.profiles.contains { $0.id == lastArrangedID } ? lastArrangedID : book.activeID }
+    func barArranged(for id: UUID) { lastArrangedID = id }
 
     nonisolated static let key = "layoutProfiles"
 
-    init() {
-        book = Self.load() ?? ProfileBook(first: LayoutProfile(name: L("Default"), layout: SavedLayout.loadLegacy()))
+    init(defaults: UserDefaults = .standard) {
+        let book = Self.load(from: defaults) ?? ProfileBook(first: LayoutProfile(name: L("Default"), layout: SavedLayout.loadLegacy()))
+        self.defaults = defaults
+        self.book = book
+        lastArrangedID = book.activeID
     }
 
-    nonisolated static func load() -> ProfileBook? {
-        guard let data = UserDefaults.standard.data(forKey: key),
+    nonisolated static func load(from defaults: UserDefaults = .standard) -> ProfileBook? {
+        guard let data = defaults.data(forKey: key),
               let book = try? JSONDecoder().decode(ProfileBook.self, from: data), book.isValid else { return nil }
         return book
     }

@@ -179,6 +179,7 @@ final class LayoutModel: ObservableObject {
             saved = currentLayout()
         }
         status = isOrganized() ? .organized : .unorganized
+        if status == .organized { services.profiles.barArranged(for: services.profiles.book.activeID) }
     }
 
     private func currentLayout() -> SavedLayout {
@@ -232,8 +233,10 @@ final class LayoutModel: ObservableObject {
         // Optimistic update so the drop feels instant.
         for s in MenuBarSection.allCases { entries[s] = entries(in: s).filter { $0.id != identity } }
         entries[section] = list
-        let wanted = saved.map { currentLayout().keepingAbsent(from: $0) } ?? currentLayout()
-        let profile = services.profiles.book.activeID
+        // The profile may have changed during the drag, with the bar still showing the previous one.
+        let profile = services.profiles.arrangedID
+        let before = services.profiles.book.profiles.first { $0.id == profile }?.layout
+        let wanted = before.map { currentLayout().keepingAbsent(from: $0) } ?? currentLayout()
 
         status = .organizing
         let failures = await services.mover.perform([Mover.Move(item: entry.item, destination: destination)], on: snapshot.display)
@@ -296,6 +299,7 @@ final class LayoutModel: ObservableObject {
     /// Applies the saved layout to the real bar.
     func organize() async {
         guard let saved, let snapshot else { return }
+        let profile = services.profiles.book.activeID
         status = .organizing
         let byID = Dictionary(snapshot.items.map { ($0.identity, $0) }, uniquingKeysWith: { a, _ in a })
         // Group members live in Always Hidden whatever the layout remembers about them.
@@ -310,6 +314,7 @@ final class LayoutModel: ObservableObject {
             return Mover.Move(item: item, destination: destination)
         }
         let failures = await services.mover.perform(moves, on: snapshot.display)
+        services.profiles.barArranged(for: profile)
         services.invalidateSnapshot()
         await refresh()
         if !failures.isEmpty {

@@ -130,6 +130,27 @@ final class TerminationSignalTests: XCTestCase {
         withExtendedLifetime(signal) {}
     }
 
+    /// The system may hand the signal to any thread.
+    func testSurvivesTheSignalOnAnotherThread() async {
+        let survived = expectation(description: "handled")
+        let signal = TerminationSignal(SIGUSR2) {}
+        Thread.detachNewThread {
+            pthread_kill(pthread_self(), SIGUSR2)
+            survived.fulfill()
+        }
+        await fulfillment(of: [survived], timeout: 2)
+        withExtendedLifetime(signal) {}
+    }
+
+    /// AppKit refuses to quit while a sheet, like the group editor, is open.
+    func testAnOpenSheetDoesNotKeepTheAppOpen() {
+        let sheet = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 100, height: 100), styleMask: .titled, backing: .buffered, defer: false)
+        sheet.isReleasedWhenClosed = false
+        XCTAssertTrue(sheet.preventsApplicationTerminationWhenModal)
+        NSApplication.shared.allowQuittingOverSheets()
+        XCTAssertFalse(sheet.preventsApplicationTerminationWhenModal)
+    }
+
     /// Child processes inherit ignored signals, but not handlers.
     func testToolsStillStop() async throws {
         let signal = TerminationSignal {}
@@ -140,5 +161,24 @@ final class TerminationSignalTests: XCTestCase {
         _ = await task.value
         XCTAssertLessThan(ContinuousClock.now - start, .seconds(3))
         withExtendedLifetime(signal) {}
+    }
+}
+
+@MainActor
+final class ArrangedProfileTests: XCTestCase {
+    /// Until the bar is arranged for the new profile, what it shows, and any drop, belongs to the old one.
+    func testTheBarBelongsToTheOldProfileUntilItIsArranged() throws {
+        let suite = "BarkeeperTests.profiles"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = ProfileStore(defaults: defaults)
+        let first = store.book.activeID
+        store.add(name: "Desk")
+        XCTAssertEqual(store.arrangedID, first)
+        store.barArranged(for: store.book.activeID)
+        XCTAssertEqual(store.arrangedID, store.book.activeID)
+        // A removed profile can't own the bar.
+        store.remove(store.book.activeID)
+        XCTAssertEqual(store.arrangedID, first)
     }
 }
