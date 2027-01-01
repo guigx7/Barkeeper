@@ -260,6 +260,26 @@ final class BarTriggers {
         }
     }
 
+    enum OwnItem { case item, divider }
+
+    /// Which of Barkeeper's own items is at `x`. Heights don't matter: a click on the edge of the bar counts.
+    static func ownItem(at point: CGPoint, frames: [CGRect]) -> OwnItem? {
+        let hits = frames.filter { $0.minX <= point.x && point.x < $0.maxX }
+        // Closed dividers are wide and drawn empty; icons, groups and spacers are not.
+        if hits.contains(where: { $0.width < 100 }) { return .item }
+        return hits.isEmpty ? nil : .divider
+    }
+
+    private static func isOverItemOfSingleWindowBar(_ point: CGPoint) -> Bool {
+        // Barkeeper's own first: asking about them from here would wait for this very thread.
+        let own = NSApp.windows.filter { $0.level == .statusBar && $0.frame.height <= 40 && $0.occlusionState.contains(.visible) }
+        switch ownItem(at: point, frames: own.map(\.frame)) {
+        case .item: return true
+        case .divider: return false
+        case nil: return AX.isMenuBarItem(at: point)
+        }
+    }
+
     /// In a menu bar that is showing, not over a status item, an app menu or the notch.
     static func isEmptyMenuBarSpace(_ point: CGPoint) -> Bool {
         guard let display = menuBarDisplay(at: point) else { return false }
@@ -270,6 +290,7 @@ final class BarTriggers {
             w.layer == WindowServer.statusItemLayer && w.frame.width < 1000 && w.frame.contains(point)
         }
         if overItem { return false }
+        if #available(macOS 27, *), isOverItemOfSingleWindowBar(point) { return false }
         // App menus exist only on the active menu bar; elsewhere the left side is empty.
         if let menusMaxX = AX.appMenusMaxX(), point.x <= menusMaxX + 4,
            let menusDisplay = Displays.current().first(where: { $0.bounds.minX <= menusMaxX && menusMaxX < $0.bounds.maxX }),

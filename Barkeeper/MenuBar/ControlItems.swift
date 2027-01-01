@@ -154,6 +154,13 @@ final class ControlItems: NSObject {
 
     // MARK: - Geometry
 
+    /// Whether the icon sits left of the Hidden divider, from Barkeeper's own windows (macOS 27 has no
+    /// others for its items).
+    var isIconLeftOfHiddenDivider: Bool {
+        guard let icon = iconMinX, let divider = hiddenDivider.button?.window?.frame.minX else { return false }
+        return icon < divider
+    }
+
     /// WindowServer ID of a control item's window on the active menu bar.
     ///
     /// macOS 14–15: the button's own window. macOS 26: status item windows live in Control Center and
@@ -174,15 +181,32 @@ final class ControlItems: NSObject {
         }?.windowID
     }
 
-    /// Width that pushes everything to the left of a divider off every screen.
-    static var collapsedLength: CGFloat {
+    /// Left edge (CG and AppKit x) of the Barkeeper icon, from its own window.
+    private var iconMinX: CGFloat? {
+        mainItem.button?.window.map(\.frame.minX)
+    }
+
+    /// Width of a closed divider on macOS 27, which leaves out any item that doesn't fit in the bar: the
+    /// room between the notch and the icon. What is left of the divider then has nowhere to go and isn't
+    /// drawn. Items are 16 pt wider than their length.
+    static func collapsedLength(iconMinX: CGFloat, notchMaxX: CGFloat) -> CGFloat {
+        max(1, iconMinX - notchMaxX - 16)
+    }
+
+    /// Width that hides everything to the left of a divider.
+    private var collapsedLength: CGFloat {
+        if #available(macOS 27, *), let iconMinX, let screen = mainItem.button?.window?.screen,
+           let notch = Displays.current().first(where: { $0.id == screen.displayID })?.notchSpan, iconMinX > notch.upperBound {
+            return Self.collapsedLength(iconMinX: iconMinX, notchMaxX: notch.upperBound)
+        }
+        // Before macOS 27 items are pushed off every screen.
         let widest = NSScreen.screens.map(\.frame.width).max() ?? 2000
         return max(5000, widest + 500)
     }
 
     func setDivider(_ divider: NSStatusItem, collapsed: Bool, visible: Bool) {
         if collapsed {
-            divider.length = Self.collapsedLength
+            divider.length = collapsedLength
             divider.button?.image = nil
         } else {
             divider.length = visible ? NSStatusItem.variableLength : 0

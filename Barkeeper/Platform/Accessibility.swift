@@ -110,3 +110,16 @@ extension AX {
         return children(bar).compactMap(frame).map(\.maxX).max()
     }
 }
+
+extension AX {
+    /// Whether something is drawn in the menu bar at a point (CG coordinates). For macOS 27, where the bar
+    /// is one window of MenuBarAgent and status items can't be told apart by theirs.
+    static func isMenuBarItem(at point: CGPoint) -> Bool {
+        guard let agent = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.MenuBarAgent").first else { return false }
+        var element: AXUIElement?
+        return isItem(hitTest: AXUIElementCopyElementAtPosition(application(pid: agent.processIdentifier), Float(point.x), Float(point.y), &element))
+    }
+
+    /// It answers "not implemented" where there is nothing. Any other failure counts as an item.
+    static func isItem(hitTest result: AXError) -> Bool { result != .notImplemented && result != .noValue }
+}

@@ -182,3 +182,30 @@ final class ArrangedProfileTests: XCTestCase {
         XCTAssertEqual(store.arrangedID, first)
     }
 }
+
+/// macOS 27 draws the whole bar in one window: status items have none of their own.
+@MainActor
+final class SingleWindowMenuBarTests: XCTestCase {
+    func testADividerTakesTheRoomUpToTheNotch() {
+        // Wider than the bar and macOS leaves it out, which shows everything it should hide.
+        XCTAssertEqual(ControlItems.collapsedLength(iconMinX: 1102, notchMaxX: 824.5), 261.5)
+        // An icon against the notch still needs a divider that exists.
+        XCTAssertEqual(ControlItems.collapsedLength(iconMinX: 830, notchMaxX: 824.5), 1)
+    }
+
+    func testOnlyAnErrorForNothingThereIsEmptySpace() {
+        XCTAssertFalse(AX.isItem(hitTest: .notImplemented))
+        XCTAssertFalse(AX.isItem(hitTest: .noValue))
+        XCTAssertTrue(AX.isItem(hitTest: .success))
+        // No answer in time: better to do nothing than to act on top of an icon.
+        XCTAssertTrue(AX.isItem(hitTest: .cannotComplete))
+    }
+
+    func testKnowsBarkeepersOwnItemsWithoutAsking() {
+        let icon = CGRect(x: 1102, y: 4, width: 36, height: 24), divider = CGRect(x: 824, y: 4, width: 278, height: 24)
+        XCTAssertEqual(BarTriggers.ownItem(at: CGPoint(x: 1120, y: 1), frames: [divider, icon]), .item)
+        // The room a closed divider takes looks empty.
+        XCTAssertEqual(BarTriggers.ownItem(at: CGPoint(x: 900, y: 10), frames: [divider, icon]), .divider)
+        XCTAssertNil(BarTriggers.ownItem(at: CGPoint(x: 1200, y: 10), frames: [divider, icon]))
+    }
+}

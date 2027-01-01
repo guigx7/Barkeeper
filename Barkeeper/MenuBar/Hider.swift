@@ -86,6 +86,7 @@ final class Hider {
 
     /// Describes what is out of order, or nil when icon > H divider > AH divider (left → right reversed).
     func orderProblem() -> String? {
+        if #available(macOS 27, *) { return items.isIconLeftOfHiddenDivider ? "icon left of Hidden divider" : nil }
         guard let mainID = items.windowID(.main), let hiddenID = items.windowID(.hidden),
               let ahID = items.windowID(.alwaysHidden) else { return nil }
         let frames = Dictionary(WindowServer.windows(ids: [mainID, hiddenID, ahID]).map { ($0.windowID, $0.frame) },

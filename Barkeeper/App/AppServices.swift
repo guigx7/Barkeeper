@@ -340,7 +340,12 @@ final class AppServices {
     }
 
     private func openBar(_ hidden: HiddenItems, place: IconClick.Place, keyboard: Bool) async {
-        guard let snapshot = await quickSnapshot(), let main = snapshot.controlItem(.main) else { return }
+        guard let snapshot = await quickSnapshot(), let main = snapshot.controlItem(.main) else {
+            // macOS 27 doesn't tell where the items are; a click must still show them.
+            Log.menuBar.notice("Barkeeper's icon was not found on the menu bar; using the bar itself")
+            hider.toggle(hidden.revealed)
+            return
+        }
         if place == .automatic, prefs.barOnlyOnNotch, !snapshot.display.hasNotch {
             hider.toggle(hidden.revealed)
             return
