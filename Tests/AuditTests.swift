@@ -46,3 +46,26 @@ final class DragTests: XCTestCase {
         model.endDrag()
     }
 }
+
+final class StripGeometryTests: XCTestCase {
+    func testFewItemsSitOnTheRight() {
+        let widths: [CGFloat] = [30, 30]
+        XCTAssertEqual(StripGeometry.contentWidth(widths: widths, strip: 430, padding: 10), 430)
+        // Items at 360...390 and 390...420.
+        XCTAssertEqual(StripGeometry.index(at: 5, widths: widths, strip: 430, padding: 10), 0)
+        XCTAssertEqual(StripGeometry.index(at: 380, widths: widths, strip: 430, padding: 10), 1)
+        XCTAssertEqual(StripGeometry.index(at: 425, widths: widths, strip: 430, padding: 10), 2)
+    }
+
+    func testManyItemsStartAtTheLeftEdgeOfTheContent() {
+        let widths = [CGFloat](repeating: 34, count: 30)
+        XCTAssertEqual(StripGeometry.contentWidth(widths: widths, strip: 430, padding: 10), 1040)
+        XCTAssertEqual(StripGeometry.index(at: 12, widths: widths, strip: 430, padding: 10), 0)
+        XCTAssertEqual(StripGeometry.index(at: 10 + 34 * 15, widths: widths, strip: 430, padding: 10), 15)
+        XCTAssertEqual(StripGeometry.index(at: 1038, widths: widths, strip: 430, padding: 10), 30)
+    }
+
+    func testAnEmptyStripTakesTheFirstPlace() {
+        XCTAssertEqual(StripGeometry.index(at: 200, widths: [], strip: 430, padding: 10), 0)
+    }
+}

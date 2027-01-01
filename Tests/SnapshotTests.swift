@@ -156,6 +156,15 @@ final class SnapshotTests: XCTestCase {
         }
     }
 
+    /// More items than fit: the strip scrolls, starting at the right end.
+    func testCrowdedLayout() throws {
+        let hidden = (0..<30).map { LayoutEntry(item: item($0, "item \($0)"), image: symbol("\($0).circle", .white)) }
+        let shown = (30..<33).map { LayoutEntry(item: item($0, "item \($0)"), image: symbol("\($0).circle", .white)) }
+        let layout = LayoutModel(services: nil, entries: [.hidden: hidden, .shown: shown], status: .organized)
+        try render("layout-crowded", width: 640, dark: true,
+                   MenuBarLayoutView(model: layout, profiles: ProfileStore(), prefs: .shared).padding(20))
+    }
+
     /// The README images: the real pages, with sample items instead of someone's menu bar.
     func testReadmeImages() throws {
         func entries(_ symbols: [String], from first: Int) -> [LayoutEntry] {

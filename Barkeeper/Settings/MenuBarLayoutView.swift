@@ -152,54 +152,61 @@ private struct SectionStrip: View {
             }
 
             GeometryReader { geo in
-                HStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-                        if isDropIndicator(at: index) { DropIndicator() }
-                        ItemCell(entry: entry, isDragging: model.dragging == entry.id,
-                                 isWatched: section != .shown && prefs.watchedItems.contains(entry.id))
-                            .onDrag {
-                                model.beginDrag(entry.id)
-                                return NSItemProvider(object: entry.id.description as NSString)
-                            }
-                            .disabled(!entry.isDraggable)
-                            .onTapGesture {
-                                if let id = entry.groupID { model.editGroup(id) }
-                            }
-                            .contextMenu {
-                                if section != .shown, !entry.item.isBarkeeper {
-                                    Toggle("Show When It Changes", isOn: Binding(
-                                        get: { prefs.watchedItems.contains(entry.id) },
-                                        set: { on in
-                                            if on { prefs.watchedItems.insert(entry.id) } else { prefs.watchedItems.remove(entry.id) }
-                                        }))
+                ScrollView(.horizontal) {
+                    HStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                            if isDropIndicator(at: index) { DropIndicator() }
+                            ItemCell(entry: entry, isDragging: model.dragging == entry.id,
+                                     isWatched: section != .shown && prefs.watchedItems.contains(entry.id))
+                                .onDrag {
+                                    model.beginDrag(entry.id)
+                                    return NSItemProvider(object: entry.id.description as NSString)
                                 }
-                                if let id = entry.groupID {
-                                    Button("Edit Group…") { model.editGroup(id) }
+                                .disabled(!entry.isDraggable)
+                                .onTapGesture {
+                                    if let id = entry.groupID { model.editGroup(id) }
                                 }
-                                if entry.isSpacer {
-                                    Button("Remove Spacer") {
-                                        AppServices.shared.spacers.remove(name: entry.item.identity.name)
-                                        Task { await model.refresh() }
+                                .contextMenu {
+                                    if section != .shown, !entry.item.isBarkeeper {
+                                        Toggle("Show When It Changes", isOn: Binding(
+                                            get: { prefs.watchedItems.contains(entry.id) },
+                                            set: { on in
+                                                if on { prefs.watchedItems.insert(entry.id) } else { prefs.watchedItems.remove(entry.id) }
+                                            }))
+                                    }
+                                    if let id = entry.groupID {
+                                        Button("Edit Group…") { model.editGroup(id) }
+                                    }
+                                    if entry.isSpacer {
+                                        Button("Remove Spacer") {
+                                            AppServices.shared.spacers.remove(name: entry.item.identity.name)
+                                            Task { await model.refresh() }
+                                        }
                                     }
                                 }
-                            }
+                        }
+                        if isDropIndicator(at: entries.count) { DropIndicator() }
+                        if entries.isEmpty {
+                            Text("Drop items here").font(.system(size: 11)).foregroundStyle(.white.opacity(0.35))
+                            Spacer(minLength: 0)
+                        }
                     }
-                    if isDropIndicator(at: entries.count) { DropIndicator() }
-                    if entries.isEmpty {
-                        Text("Drop items here").font(.system(size: 11)).foregroundStyle(.white.opacity(0.35))
-                        Spacer(minLength: 0)
-                    }
+                    .padding(.horizontal, padding)
+                    .frame(minWidth: StripGeometry.contentWidth(widths: entries.map(\.width), strip: geo.size.width, padding: padding))
+                    .frame(height: height)
+                    // On the content, so the drop's position already counts what was scrolled.
+                    .onDrop(of: [.plainText], delegate: StripDropDelegate(
+                        model: model, section: section, entries: entries, stripWidth: geo.size.width, padding: padding))
                 }
-                .padding(.horizontal, padding)
-                .frame(width: geo.size.width, height: height)
-                .background(Color.barStrip, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .scrollIndicators(.never)
+                .defaultScrollAnchor(.trailing)
+                .background(Color.barStrip)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .strokeBorder(isTargeted ? Color.accentColor : Color.white.opacity(0.08), lineWidth: isTargeted ? 2 : 1))
                 .environment(\.colorScheme, .dark)
-                .onDrop(of: [.plainText], delegate: StripDropDelegate(
-                    model: model, section: section, entries: entries, stripWidth: geo.size.width, padding: padding))
             }
             .frame(height: height)
         }
@@ -257,15 +264,9 @@ private struct StripDropDelegate: DropDelegate {
     let stripWidth: CGFloat
     let padding: CGFloat
 
-    /// Index where the dragged item would land, from the pointer x (items are right-aligned).
+    /// Index where the dragged item would land, from the pointer x.
     private func index(at x: CGFloat) -> Int {
-        let total = entries.reduce(0) { $0 + $1.width }
-        var edge = stripWidth - padding - total
-        for (i, entry) in entries.enumerated() {
-            if x < edge + entry.width / 2 { return i }
-            edge += entry.width
-        }
-        return entries.count
+        StripGeometry.index(at: x, widths: entries.map(\.width), strip: stripWidth, padding: padding)
     }
 
     func validateDrop(info: DropInfo) -> Bool { model.dragging != nil }
