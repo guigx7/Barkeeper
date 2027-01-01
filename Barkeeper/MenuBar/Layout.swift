@@ -87,7 +87,8 @@ final class LayoutModel: ObservableObject {
 
     @Published private(set) var entries: [MenuBarSection: [LayoutEntry]] = [:]
     @Published private(set) var status: Status = .loading
-    @Published var dragging: ItemIdentity?
+    /// Changed through `beginDrag` and `endDrag`.
+    @Published private(set) var dragging: ItemIdentity?
     @Published var dropTarget: (section: MenuBarSection, index: Int)?
     /// Group being edited in the sheet.
     @Published var editingGroup: MenuBarGroup?
@@ -101,12 +102,15 @@ final class LayoutModel: ObservableObject {
         set { services.profiles.setLayout(newValue) }
     }
     private var failedAttempt: [SavedLayout]?
+    private let dragWatch: DragWatch
     /// Nil only when drawn in a snapshot test, where nothing reads the bar.
     private unowned let services: AppServices!
 
     /// `entries` and `status` are only passed by snapshot tests.
-    init(services: AppServices?, entries: [MenuBarSection: [LayoutEntry]] = [:], status: Status = .loading) {
+    init(services: AppServices?, entries: [MenuBarSection: [LayoutEntry]] = [:], status: Status = .loading,
+         dragWatch: DragWatch = DragWatch()) {
         self.services = services
+        self.dragWatch = dragWatch
         self.entries = entries
         self.status = status
     }
@@ -191,6 +195,17 @@ final class LayoutModel: ObservableObject {
     }
 
     // MARK: - Editing
+
+    func beginDrag(_ id: ItemIdentity) {
+        dragging = id
+        dragWatch.start { [weak self] in self?.endDrag() }
+    }
+
+    func endDrag() {
+        dragWatch.stop()
+        dragging = nil
+        dropTarget = nil
+    }
 
     /// Drop handler: moves `identity` to `index` within `section` (index counts draggable + fixed entries).
     func drop(_ identity: ItemIdentity, in section: MenuBarSection, at index: Int) async {

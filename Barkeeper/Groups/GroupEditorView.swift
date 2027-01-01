@@ -7,6 +7,7 @@ struct GroupEditorView: View {
     let original: [ItemIdentity]
     @State private var showingSymbols = false
     @State private var dragging: ItemIdentity?
+    @State private var dragWatch = DragWatch()
     @State private var membersTargeted = false
     @State private var paletteTargeted = false
     @FocusState private var titleFocused: Bool
@@ -63,13 +64,13 @@ struct GroupEditorView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Group items").font(.system(size: 13, weight: .semibold)).padding(.leading, 4)
                 ItemWell(entries: draft.members.compactMap { byID[$0] }, placeholder: "Drag items here from the palette below",
-                         isTargeted: membersTargeted, dragging: $dragging) { entry in
+                         isTargeted: membersTargeted, dragging: dragging, beginDrag: beginDrag) { entry in
                     Button("Remove from Group") { draft.members.removeAll { $0 == entry.id } }
                 }
                 .onDrop(of: [.plainText], isTargeted: $membersTargeted) { _ in
                     guard let id = dragging, !draft.members.contains(id) else { return false }
                     draft.members.append(id)
-                    dragging = nil
+                    endDrag()
                     return true
                 }
             }
@@ -78,13 +79,13 @@ struct GroupEditorView: View {
                 Text("Menu bar item palette, drag from here to the Group items")
                     .font(.system(size: 13, weight: .semibold)).padding(.leading, 4)
                 ItemWell(entries: paletteEntries, placeholder: "No other items",
-                         isTargeted: paletteTargeted, dragging: $dragging) { entry in
+                         isTargeted: paletteTargeted, dragging: dragging, beginDrag: beginDrag) { entry in
                     Button("Add to Group") { draft.members.append(entry.id) }
                 }
                 .onDrop(of: [.plainText], isTargeted: $paletteTargeted) { _ in
                     guard let id = dragging, draft.members.contains(id) else { return false }
                     draft.members.removeAll { $0 == id }
-                    dragging = nil
+                    endDrag()
                     return true
                 }
             }
@@ -102,6 +103,16 @@ struct GroupEditorView: View {
         .frame(width: 560)
         .onChange(of: draft) { _, new in model.previewGroup(new) }
     }
+
+    private func beginDrag(_ id: ItemIdentity) {
+        dragging = id
+        dragWatch.start { dragging = nil }
+    }
+
+    private func endDrag() {
+        dragWatch.stop()
+        dragging = nil
+    }
 }
 
 /// Dark strip of item images that wraps onto several rows.
@@ -109,7 +120,8 @@ private struct ItemWell<Menu: View>: View {
     let entries: [LayoutEntry]
     let placeholder: String
     let isTargeted: Bool
-    @Binding var dragging: ItemIdentity?
+    let dragging: ItemIdentity?
+    let beginDrag: (ItemIdentity) -> Void
     @ViewBuilder var menu: (LayoutEntry) -> Menu
 
     var body: some View {
@@ -132,7 +144,7 @@ private struct ItemWell<Menu: View>: View {
                     .contentShape(Rectangle())
                     .help(entry.item.displayName)
                     .onDrag {
-                        dragging = entry.id
+                        beginDrag(entry.id)
                         return NSItemProvider(object: entry.id.description as NSString)
                     }
                     .contextMenu { menu(entry) }

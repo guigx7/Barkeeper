@@ -159,7 +159,7 @@ private struct SectionStrip: View {
                         ItemCell(entry: entry, isDragging: model.dragging == entry.id,
                                  isWatched: section != .shown && prefs.watchedItems.contains(entry.id))
                             .onDrag {
-                                model.dragging = entry.id
+                                model.beginDrag(entry.id)
                                 return NSItemProvider(object: entry.id.description as NSString)
                             }
                             .disabled(!entry.isDraggable)
@@ -284,8 +284,7 @@ private struct StripDropDelegate: DropDelegate {
         var target = index(at: info.location.x)
         // Indices after the dragged item's old slot shift by one once it is removed.
         if let old = entries.firstIndex(where: { $0.id == id }), old < target { target -= 1 }
-        model.dragging = nil
-        model.dropTarget = nil
+        model.endDrag()
         Task { await model.drop(id, in: section, at: target) }
         return true
     }
