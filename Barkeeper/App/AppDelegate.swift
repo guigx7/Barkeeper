@@ -38,7 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         services.openSettings = { [weak self] in self?.showSettings() }
         // Skips the state at launch, which the services already started with.
         permissionSubscription = permissions.$granted.map { $0[.accessibility] == true }.removeDuplicates().dropFirst()
-            .filter { $0 }.sink { [weak services] _ in services?.accessibilityGranted() }
+            .sink { [weak services] in services?.accessibilityChanged($0) }
         if isFirstRun || ProcessInfo.processInfo.arguments.contains("--welcome") {
             showWelcome()
         } else if !permissions.allGranted {

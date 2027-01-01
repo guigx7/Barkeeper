@@ -95,3 +95,27 @@ final class TriggerTests: XCTestCase {
         XCTAssertNotEqual(BarTriggers.eventMask(hover: false) & (1 << CGEventType.scrollWheel.rawValue), 0)
     }
 }
+
+@MainActor
+final class PermissionsTests: XCTestCase {
+    func testKeepsLookingUntilTheRequiredPermissionIsGranted() async throws {
+        var granted = false
+        let model = PermissionsModel(interval: 0.02) { $0 == .accessibility && granted }
+        XCTAssertFalse(model.requiredGranted)
+        granted = true
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(model.requiredGranted)
+    }
+
+    func testOneWatcherLeavingDoesNotStopTheOther() async throws {
+        var screen = false
+        let model = PermissionsModel(interval: 0.02) { $0 == .accessibility || screen }
+        model.startPolling()
+        model.startPolling()
+        model.stopPolling()
+        screen = true
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(model.allGranted)
+        model.stopPolling()
+    }
+}

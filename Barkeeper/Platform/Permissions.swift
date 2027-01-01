@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import CoreGraphics
+import Combine
 
 /// System permissions Barkeeper depends on.
 enum Permission: String, CaseIterable, Identifiable, Sendable {
@@ -57,35 +58,59 @@ enum Permission: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// Observable permission state, polled while someone is watching.
+/// Observable permission state, polled while someone is watching or a required permission is missing.
 @MainActor
 final class PermissionsModel: ObservableObject {
     @Published private(set) var granted: [Permission: Bool] = [:]
     private var timer: Timer?
+    private var watchers = 0
+    private let interval: TimeInterval
+    private let check: (Permission) -> Bool
+    private var changes: AnyCancellable?
 
-    init() { refresh() }
+    init(interval: TimeInterval = 1, check: @escaping (Permission) -> Bool = { $0.isGranted }) {
+        self.interval = interval
+        self.check = check
+        // Undocumented, but the only sign that Accessibility was taken away. It comes before the answer changes.
+        changes = DistributedNotificationCenter.default().publisher(for: Notification.Name("com.apple.accessibility.api"))
+            .delay(for: .seconds(1), scheduler: DispatchQueue.main)
+            .sink { [weak self] _ in MainActor.assumeIsolated { self?.refresh() } }
+        refresh()
+    }
 
     var allGranted: Bool { Permission.allCases.allSatisfy { granted[$0] == true } }
     var requiredGranted: Bool { Permission.allCases.filter(\.isRequired).allSatisfy { granted[$0] == true } }
 
     func refresh() {
         var next: [Permission: Bool] = [:]
-        for p in Permission.allCases { next[p] = p.isGranted }
+        for p in Permission.allCases { next[p] = check(p) }
         if next != granted {
             Log.platform.info("Permissions: \(next.map { "\($0.key.rawValue)=\($0.value)" }.sorted().joined(separator: " "), privacy: .public)")
             granted = next
         }
+        updateTimer()
     }
 
     func startPolling() {
-        guard timer == nil else { return }
-        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refresh() }
-        }
+        watchers += 1
+        updateTimer()
     }
 
     func stopPolling() {
-        timer?.invalidate()
-        timer = nil
+        watchers = max(0, watchers - 1)
+        updateTimer()
+    }
+
+    private func updateTimer() {
+        guard watchers > 0 || !requiredGranted else {
+            timer?.invalidate()
+            timer = nil
+            return
+        }
+        guard timer == nil else { return }
+        timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] timer in
+            guard let self else { return timer.invalidate() }
+            MainActor.assumeIsolated { self.refresh() }
+        }
     }
 }

@@ -191,11 +191,15 @@ final class AppServices {
         return [.desktopLeft, .desktopRight, .missionControl, .appExpose, .showDesktop].contains(a)
     }
 
-    /// Accessibility was granted while running: start what could not start at launch.
-    func accessibilityGranted() {
+    /// Accessibility was granted or removed while running: start what could not start at launch. An event
+    /// tap doesn't survive losing the permission, so it is always made again.
+    func accessibilityChanged(_ granted: Bool) {
+        triggers.stop()
+        guard granted else { return }
         triggers.start()
         invalidateSnapshot()
         watcher?.scheduleNewItemCheck()
+        if layout.status == .noPermission { layout.refreshWhenIdle() }
     }
 
     // MARK: - Lid
