@@ -133,6 +133,15 @@ final class AppServices {
         return snapshot
     }
 
+    /// Left edge of each of Barkeeper's own items, by name, from their own windows.
+    var ownItemsMinX: [String: CGFloat] {
+        let items = [controlItems.mainItem, controlItems.hiddenDivider, controlItems.alwaysHiddenDivider]
+            + groups.allStatusItems + spacers.statusItems
+        return Dictionary(items.compactMap { item in
+            item.button?.window.map { (item.autosaveName ?? "", $0.frame.minX) }
+        }, uniquingKeysWith: { a, _ in a })
+    }
+
     /// Cached snapshot with frames re-read from the WindowServer (fast), or a full scan if the cache
     /// is missing or stale (a window vanished).
     func quickSnapshot() async -> MenuBarSnapshot? {

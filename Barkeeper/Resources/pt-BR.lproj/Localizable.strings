@@ -176,6 +176,7 @@
 "item window disappeared" = "a janela do item sumiu";
 "item is off screen even with every section revealed" = "o item fica fora da tela mesmo com todas as seções reveladas";
 "item did not reach its destination" = "o item não chegou ao destino";
+"Barkeeper can't move items on macOS 27 yet; ⌘-drag them in the menu bar" = "o Barkeeper ainda não move itens no macOS 27; arraste-os com ⌘ na barra de menus";
 
 /* Profiles */
 "Default" = "Padrão";

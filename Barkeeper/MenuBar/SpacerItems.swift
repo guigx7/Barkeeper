@@ -32,6 +32,8 @@ final class SpacerItems {
         persist()
     }
 
+    var statusItems: [NSStatusItem] { Array(items.values) }
+
     private func persist() {
         UserDefaults.standard.set(Array(items.keys), forKey: Self.key)
     }

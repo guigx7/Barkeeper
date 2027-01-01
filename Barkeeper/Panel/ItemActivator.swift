@@ -27,6 +27,11 @@ final class ItemActivator {
         isBusy = true
         defer { isBusy = false }
 
+        if AgentBar.isUsed {
+            await activateThroughAgent(item, button: button, in: snapshot)
+            return
+        }
+
         if snapshot.section(of: item) == .shown, let frame = await waitUntilVisible(item, on: snapshot.display) {
             // Already on the bar: nothing to reveal or cover.
             let before = Set(WindowServer.onScreenWindows().map(\.windowID))
@@ -60,6 +65,35 @@ final class ItemActivator {
         cover.close()
         try? await Task.sleep(for: .milliseconds(100))
         await activateByMoving(item, button: button, in: snapshot)
+    }
+
+    /// macOS 27: the system opens hidden items where they are. A right click needs a place to click, so
+    /// the item is shown for as long as its menu is open.
+    private func activateThroughAgent(_ item: MenuBarItem, button: MouseButton, in snapshot: MenuBarSnapshot) async {
+        guard let pid = item.appPID, let main = snapshot.controlItem(.main) else { return }
+        let before = Set(WindowServer.onScreenWindows().map(\.windowID))
+        if button == .left {
+            guard await AgentBar.press(item, iconMinX: main.frame.minX) else {
+                Log.menuBar.error("Could not open \(item.identity.description, privacy: .public)")
+                return
+            }
+            await waitForMenuToClose(of: item, owner: pid, ignoring: before)
+            return
+        }
+        let previous = hider.state
+        if let section = snapshot.section(of: item), section != .shown {
+            hider.apply(section == .alwaysHidden ? .revealedAll : .revealedHidden)
+            try? await Task.sleep(for: .milliseconds(400))
+        }
+        // The owner lists the item only while it is really on screen.
+        let frame = await Task.detached { AX.extrasMenuBarItems(pid: pid).compactMap(AX.frame).first { abs($0.width - item.frame.width) <= 6 } }.value
+        if let frame {
+            click(at: CGPoint(x: frame.midX, y: frame.midY), button: .right)
+            await waitForMenuToClose(of: item, owner: pid, ignoring: before)
+        } else {
+            Log.menuBar.notice("\(item.identity.description, privacy: .public) does not fit on screen; no right click")
+        }
+        if hider.state != previous { hider.apply(previous) }
     }
 
     /// Opens an item that is on screen: pressed through Accessibility, or clicked if that fails.

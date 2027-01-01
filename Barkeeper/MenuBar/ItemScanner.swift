@@ -25,6 +25,13 @@ enum ItemScanner {
     @MainActor
     static func scan() async -> [MenuBarSnapshot] {
         let displays = Displays.current()
+        if AgentBar.isUsed, let services = AppServices.shared {
+            let own = services.ownItemsMinX
+            let alwaysHidden = Set(services.profiles.book.active.layout?[.alwaysHidden] ?? [])
+            return await Task.detached(priority: .userInitiated) {
+                AgentBar.scan(ownMinX: own, alwaysHidden: alwaysHidden, displays: displays).map { [$0] } ?? []
+            }.value
+        }
         let apps = NSWorkspace.shared.runningApplications.map {
             AppRef(pid: $0.processIdentifier, bundleID: $0.bundleIdentifier, name: $0.localizedName ?? "?")
         }

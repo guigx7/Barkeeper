@@ -39,6 +39,8 @@ enum ScreenCapture {
 
     /// Images for many windows. Falls back to ScreenCaptureKit for windows CG could not capture.
     static func images(windowIDs: [CGWindowID]) async -> [CGWindowID: CGImage] {
+        let windowIDs = windowIDs.filter { !AgentBar.isMadeUp($0) }
+        guard !windowIDs.isEmpty else { return [:] }
         var result: [CGWindowID: CGImage] = [:]
         let started = Date()
         var hw = 0, cg = 0

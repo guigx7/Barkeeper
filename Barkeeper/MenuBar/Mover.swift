@@ -31,7 +31,7 @@ final class Mover {
     }
 
     enum MoveError: Error, CustomStringConvertible {
-        case busy, windowGone, offScreen, timedOut
+        case busy, windowGone, offScreen, timedOut, notOnThisSystem
 
         var description: String {
             switch self {
@@ -39,6 +39,7 @@ final class Mover {
             case .windowGone: "item window disappeared"
             case .offScreen: "item is off screen even with every section revealed"
             case .timedOut: "item did not reach its destination"
+            case .notOnThisSystem: "Barkeeper can't move items on macOS 27 yet; ⌘-drag them in the menu bar"
             }
         }
     }
@@ -60,6 +61,8 @@ final class Mover {
     func perform(_ moves: [Move], on display: DisplayInfo) async -> [(Move, MoveError)] {
         guard !isMoving else { return moves.map { ($0, .busy) } }
         guard !moves.isEmpty else { return [] }
+        // Moves are aimed at and checked through the items' windows, which macOS 27 doesn't have.
+        guard !AgentBar.isUsed else { return moves.map { ($0, .notOnThisSystem) } }
         isMoving = true
         defer { isMoving = false }
 

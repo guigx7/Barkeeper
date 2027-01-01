@@ -209,3 +209,52 @@ final class SingleWindowMenuBarTests: XCTestCase {
         XCTAssertNil(BarTriggers.ownItem(at: CGPoint(x: 1200, y: 10), frames: [divider, icon]))
     }
 }
+
+/// Bars read from MenuBarAgent on macOS 27, with the frames it reports.
+final class AgentBarTests: XCTestCase {
+    private let display = DisplayInfo(id: 1, name: "Built-in", bounds: CGRect(x: 0, y: 0, width: 1470, height: 956), hasNotch: true, menuBarHeight: 33)
+    private let me = Bundle.main.bundleIdentifier ?? ""
+
+    private func drawn(_ app: String, _ x: CGFloat, _ width: CGFloat, _ identifier: String? = nil) -> AgentBar.Drawn {
+        AgentBar.Drawn(pid: 1, bundleID: app, identifier: identifier, label: nil, frame: CGRect(x: x, y: 0, width: width, height: 33))
+    }
+    private func snapshot(_ drawn: [AgentBar.Drawn], own: [String: CGFloat], alwaysHidden: Set<ItemIdentity> = []) -> MenuBarSnapshot {
+        AgentBar.snapshot(drawn, ownMinX: own, alwaysHidden: alwaysHidden, display: display, appName: { $0.bundleID })
+    }
+    private func apps(_ section: MenuBarSection, _ bar: MenuBarSnapshot) -> [String] {
+        bar.items.filter { !$0.isBarkeeper && bar.section(of: $0) == section }.map(\.identity.namespace)
+    }
+
+    func testFindsHiddenItemsBehindTheClosedDivider() {
+        let all = [drawn("com.vorssaint.utils", 985, 42), drawn("com.example.secret", 985, 30), drawn(me, 748, 279),
+                   drawn("com.apple.MenuBarAgent", 946, 49, "live-activity-pill-x"), drawn("com.apple.MenuBarAgent", 1010, 18, "menu-bar-overflow-indicator"),
+                   drawn("com.guigx.macicns", 1072, 31), drawn(me, 1103, 34),
+                   drawn("com.apple.MenuBarAgent", 1325, 125, "com.apple.menuextra.clock")]
+        let secret = ItemIdentity(namespace: "com.example.secret", name: "Item-0")
+        // The Always Hidden divider isn't drawn: the saved layout tells what it hides.
+        let bar = snapshot(all, own: ["BarkeeperMain": 1103, "BarkeeperHidden": 748, "BarkeeperAlwaysHidden": 748], alwaysHidden: [secret])
+        XCTAssertEqual(apps(.hidden, bar), ["com.vorssaint.utils"])
+        XCTAssertEqual(apps(.alwaysHidden, bar), ["com.example.secret"])
+        XCTAssertEqual(apps(.shown, bar), ["com.guigx.macicns", "com.apple.controlcenter"])
+        XCTAssertEqual(bar.controlItem(.main)?.frame.minX, 1103)
+        XCTAssertEqual(bar.items.first { $0.identity.name.hasSuffix("clock") }?.isMovable, false)
+        XCTAssertEqual(Set(bar.items.map(\.windowID)).count, bar.items.count)
+    }
+
+    func testOpenDividersSplitTheBarByPosition() {
+        let all = [drawn("com.a.one", 850, 30), drawn(me, 880, 23), drawn("com.b.two", 903, 40), drawn(me, 943, 23), drawn(me, 1103, 34)]
+        let bar = snapshot(all, own: ["BarkeeperMain": 1103, "BarkeeperHidden": 943, "BarkeeperAlwaysHidden": 880])
+        XCTAssertEqual(apps(.alwaysHidden, bar), ["com.a.one"])
+        XCTAssertEqual(apps(.hidden, bar), ["com.b.two"])
+    }
+
+    func testAnItemKeepsItsIDBetweenReads() {
+        let own: [String: CGFloat] = ["BarkeeperMain": 1103, "BarkeeperHidden": 748]
+        let first = snapshot([drawn("com.a.one", 985, 42), drawn(me, 748, 279), drawn(me, 1103, 34)], own: own)
+        let second = snapshot([drawn("com.a.one", 970, 42), drawn("com.b.two", 940, 20), drawn(me, 748, 279), drawn(me, 1103, 34)], own: own)
+        func id(_ bar: MenuBarSnapshot) -> CGWindowID? { bar.items.first { $0.identity.namespace == "com.a.one" }?.windowID }
+        XCTAssertNotNil(id(first))
+        XCTAssertEqual(id(first), id(second))
+        XCTAssertTrue(AgentBar.isMadeUp(id(first)!))
+    }
+}

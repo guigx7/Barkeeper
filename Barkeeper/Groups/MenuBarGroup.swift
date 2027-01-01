@@ -79,6 +79,8 @@ final class GroupStore: ObservableObject {
         }?.windowID
     }
 
+    var allStatusItems: [NSStatusItem] { Array(statusItems.values) }
+
     private func save() {
         if let data = try? JSONEncoder().encode(groups) {
             UserDefaults.standard.set(data, forKey: Self.key)
