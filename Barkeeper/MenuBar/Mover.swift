@@ -54,7 +54,8 @@ final class Mover {
         self.hider = hider
     }
 
-    /// Runs the moves in order inside one session. Returns the error for each failed move.
+    /// Runs the moves in order inside one session, to the end even if the caller is cancelled. Returns
+    /// the error for each failed move.
     @discardableResult
     func perform(_ moves: [Move], on display: DisplayInfo) async -> [(Move, MoveError)] {
         guard !isMoving else { return moves.map { ($0, .busy) } }
@@ -62,6 +63,10 @@ final class Mover {
         isMoving = true
         defer { isMoving = false }
 
+        return await uncancelled { [self] in await runSession(moves, on: display) }
+    }
+
+    private func runSession(_ moves: [Move], on display: DisplayInfo) async -> [(Move, MoveError)] {
         let started = ContinuousClock.now
         let savedCursor = EventSynth.cursorLocation
         let savedState = hider.state
