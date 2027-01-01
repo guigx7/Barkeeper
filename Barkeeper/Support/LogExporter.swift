@@ -20,6 +20,7 @@ enum LogExporter {
                 await MainActor.run { NSWorkspace.shared.activateFileViewerSelecting([url]) }
             } catch {
                 Log.app.error("Log export failed: \(error.localizedDescription, privacy: .public)")
+                await MainActor.run { _ = NSAlert(error: error).runModal() }
             }
         }
     }

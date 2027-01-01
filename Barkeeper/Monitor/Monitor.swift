@@ -38,6 +38,7 @@ final class Monitor: ObservableObject {
         closeList()
         networking?.cancel()
         networking = nil
+        networkApps = .measuring
         guard tab.isMonitoring else { return }
         if measuring == nil { measure() }
         if tab == .network { measureNetworkApps() }

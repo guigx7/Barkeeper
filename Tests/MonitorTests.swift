@@ -246,8 +246,30 @@ private actor FakeProbe: SystemReading {
     }
 }
 
+private actor FakeApps: AppReading {
+    private var calls = 0
+    func top(_ list: AppList) async -> [AppUse]? { [] }
+    /// Answers once; later calls wait, like `nettop` does.
+    func network() async -> [NetworkUse]? {
+        calls += 1
+        if calls > 1 { try? await Task.sleep(for: .seconds(5)) }
+        return []
+    }
+}
+
 @MainActor
 final class MonitorTests: XCTestCase {
+    func testComingBackToTheNetworkTabMeasuresAgain() async throws {
+        let monitor = Monitor(probe: FakeProbe(), appProbe: FakeApps(), interval: .milliseconds(20))
+        monitor.show(.network)
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(monitor.networkApps, .apps([]))
+        monitor.show(.system)
+        monitor.show(.network)
+        XCTAssertEqual(monitor.networkApps, .measuring)
+        monitor.close()
+    }
+
     private func make(_ probe: FakeProbe) -> Monitor { Monitor(probe: probe, interval: .milliseconds(20)) }
 
     func testMeasuresOnlyWhileThePanelIsOpen() async throws {

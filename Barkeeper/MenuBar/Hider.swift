@@ -115,9 +115,10 @@ final class Hider {
 
     // MARK: - Auto rehide
 
-    /// Rehide when the user clicks anywhere outside the menu bar.
+    /// Rehide when the user clicks anywhere outside the menu bar. The preference is read at each click, so
+    /// changing it counts at once.
     private func updateRehideMonitor() {
-        if state == .hidden || !prefs.autoRehide {
+        if state == .hidden {
             if let m = outsideClickMonitor { NSEvent.removeMonitor(m) }
             outsideClickMonitor = nil
             return
@@ -126,7 +127,7 @@ final class Hider {
         outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             let location = NSEvent.mouseLocation
             MainActor.assumeIsolated {
-                guard let self, !Self.isInMenuBar(location), !(self.isBusy?() ?? false) else { return }
+                guard let self, self.prefs.autoRehide, !Self.isInMenuBar(location), !(self.isBusy?() ?? false) else { return }
                 self.apply(.hidden)
             }
         }
